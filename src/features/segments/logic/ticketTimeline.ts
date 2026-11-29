@@ -54,3 +54,21 @@ export function findNextItem(items: TimelineItem[], now: Date): TimelineItem | u
     return time !== undefined && new Date(time) >= now
   })
 }
+
+/**
+ * Hvilke punkter "Næste" vælges blandt. Rejser man selv med, er det ens egne
+ * afgange (plus overnatninger og reservationer) — ikke en rejsefælles fly.
+ * Kigger man kun med, eller står man ikke på nogen billet, følger man hele
+ * rejsen; ellers ville "Næste" springe til første overnatning og stå over dag 1.
+ */
+export function itemsForNext(
+  items: TimelineItem[],
+  uid: string,
+  isGuest: boolean,
+  isTravelling: (ticket: Ticket, uid: string) => boolean,
+): TimelineItem[] {
+  if (isGuest) return items
+  const own = items.filter((item) => item.kind !== 'ticket' || isTravelling(item.ticket, uid))
+  const travelsOnAny = items.some((item) => item.kind === 'ticket' && isTravelling(item.ticket, uid))
+  return travelsOnAny ? own : items
+}

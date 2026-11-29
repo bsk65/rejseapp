@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Stay } from '../../stays/types'
 import { stayMoments } from '../../stays/logic/stayDates'
 import type { Segment } from '../types'
-import { buildTicketTimeline, findNextItem } from './ticketTimeline'
+import { buildTicketTimeline, findNextItem, itemsForNext } from './ticketTimeline'
 import { buildTickets } from './tickets'
 
 function flight(id: string, departureTime: string): Segment {
@@ -49,5 +49,22 @@ describe('findNextItem', () => {
   it('can find a check-in as the next thing', () => {
     const items = buildTicketTimeline(tickets, stayMoments([hotel]))
     expect(findNextItem(items, new Date('2026-09-29T13:00'))?.key).toBe('h:indtjek')
+  })
+})
+
+describe('itemsForNext', () => {
+  const items = buildTicketTimeline(tickets, stayMoments([hotel]))
+  const isTravelling = (ticket: { segment: Segment }, uid: string) =>
+    ticket.segment.ownerUid === uid
+  const now = new Date('2026-09-29T08:00')
+
+  it('uses own flights for a traveller', () => {
+    expect(findNextItem(itemsForNext(items, 'a', false, isTravelling), now)?.key).toBe('out')
+  })
+  it('follows the whole trip for someone only watching', () => {
+    expect(findNextItem(itemsForNext(items, 'g', true, isTravelling), now)?.key).toBe('out')
+  })
+  it('follows the whole trip when you are on no ticket at all', () => {
+    expect(findNextItem(itemsForNext(items, 'x', false, isTravelling), now)?.key).toBe('out')
   })
 })

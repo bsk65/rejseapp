@@ -15,6 +15,7 @@ import { isTravelling } from '../logic/travelers'
 import {
   buildTicketTimeline,
   findNextItem,
+  itemsForNext,
   itemTime,
   type TimelineItem,
 } from '../logic/ticketTimeline'
@@ -44,7 +45,7 @@ export function TicketsView({
   const { t } = useT()
   const { entries } = useTripSegments(tripId, days, userUid)
   const now = useNow()
-  const { shared } = usePeople()
+  const { shared, guestUids } = usePeople()
   const [filter, setFilter] = useState<TicketFilter>('alle')
   const [onlyMine, setOnlyMine] = useState(false)
   // Formularen åbner lige under det punkt, man trykkede på (key fra tidslinjen).
@@ -61,8 +62,11 @@ export function TicketsView({
   const shownReservations = filter === 'alle' || filter === 'reservation' ? reservations : []
   const items = buildTicketTimeline(tickets, moments, shownReservations)
   // "Næste" er ens egen næste afgang (eller en overnatning) — ikke en rejsefælles fly.
+  // Kigger man kun med, er det rejsens næste punkt.
   const next = findNextItem(
-    items.filter((item) => item.kind !== 'ticket' || isTravelling(item.ticket.segment, userUid)),
+    itemsForNext(items, userUid, guestUids.includes(userUid), (ticket, uid) =>
+      isTravelling(ticket.segment, uid),
+    ),
     now,
   )
   const nextTime = next && itemTime(next)
