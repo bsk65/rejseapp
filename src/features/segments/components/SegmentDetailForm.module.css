@@ -50,3 +50,25 @@
   font-size: 0.875rem;
   color: var(--color-text-muted);
 }
+
+/* Datoen ligger uden for rejsen — typisk dagens dato fra telefonens vælger. */
+.dateWarning {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: -0.25rem;
+}
+
+.dateWarningText {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-danger);
+}
+
+/* Formularen har selv secondary-knappens baggrund — så knappen tegnes med kant. */
+.form .outlinedButton {
+  border: 1px solid var(--color-accent);
+  background: transparent;
+  color: var(--color-text);
+  align-self: flex-start;
+}

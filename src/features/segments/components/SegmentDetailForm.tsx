@@ -16,7 +16,8 @@ import { FlightLookupButton } from './FlightLookupButton'
 import { PriceCoversPicker } from './PriceCoversPicker'
 import { TicketUpload } from './TicketUpload'
 import { TravelersPicker } from './TravelersPicker'
-import { dayIdForDeparture } from '../logic/segmentDay'
+import { dateOutsideTrip, dayIdForDeparture, withDate } from '../logic/segmentDay'
+import { formatDayDate } from '../../../shared/utils/date'
 import { travelersOf, withoutGuests } from '../logic/travelers'
 import { useUpdateSegment } from '../hooks/useUpdateSegment'
 import { withAirlineCode } from '../logic/airlineCodes'
@@ -48,7 +49,7 @@ export function SegmentDetailForm({
   segment: Segment
   onClose: () => void
 }) {
-  const { t } = useT()
+  const { t, locale } = useT()
   const modeName = t(transportModeLabel[segment.mode])
   const { selfUid, guestUids, nameOf } = usePeople()
   const [details, setDetails] = useState<SegmentDetails>({
@@ -115,6 +116,28 @@ export function SegmentDetailForm({
       selfUid,
     })
     if (saved) setDetails((prev) => ({ ...prev, ...saved }))
+  }
+
+  // Telefonens dato/tid-vælger udfylder ofte dagens dato — advar, når datoen ligger uden for rejsen.
+  const departureDate = details.departureTime?.match(/^\d{4}-\d{2}-\d{2}/)?.[0]
+  const departureOutside = dateOutsideTrip(details.departureTime, days)
+  const arrivalOutside = dateOutsideTrip(details.arrivalTime, days, 1)
+  const arrivalSuggestion = !departureOutside && departureDate ? departureDate : dayDate
+
+  function dateWarning(field: 'departureTime' | 'arrivalTime', suggestion: string) {
+    return (
+      <div className={styles.dateWarning}>
+        <p className={styles.dateWarningText}>{t('segments.dateOutsideTrip')}</p>
+        <Button
+          type="button"
+          variant="secondary"
+          className={styles.outlinedButton}
+          onClick={() => set(field, withDate(details[field] ?? '', suggestion))}
+        >
+          {t('segments.useDate', { date: formatDayDate(suggestion, locale) })}
+        </Button>
+      </div>
+    )
   }
 
   // Flyvetiden ud fra flyopslagets tidszoner — opdateres, hvis tiderne rettes.
@@ -196,6 +219,7 @@ export function SegmentDetailForm({
         value={details.departureTime ?? ''}
         onChange={(e) => set('departureTime', e.target.value || undefined)}
       />
+      {departureOutside && dateWarning('departureTime', dayDate)}
       {showsTerminal && (
         <TextField
           label={t('segments.terminal')}
@@ -217,6 +241,7 @@ export function SegmentDetailForm({
         value={details.arrivalTime ?? ''}
         onChange={(e) => set('arrivalTime', e.target.value || undefined)}
       />
+      {arrivalOutside && dateWarning('arrivalTime', arrivalSuggestion)}
       {flightDuration && <p className={styles.duration}>{flightDuration}</p>}
       {showsSeat && (
         <TextField

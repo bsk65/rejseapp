@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayIdForDeparture } from './segmentDay'
+import { dateOutsideTrip, dayIdForDeparture, withDate } from './segmentDay'
 
 const days = [
   { id: 'd1', date: '2026-12-27' },
@@ -19,5 +19,26 @@ describe('dayIdForDeparture', () => {
   })
   it('bliver, når datoen ligger uden for rejsen', () => {
     expect(dayIdForDeparture('2027-01-15T10:00', days, 'd1')).toBe('d1')
+  })
+})
+
+describe('dateOutsideTrip', () => {
+  it('fanger en dato før rejsen (fx dagens dato fra vælgeren)', () => {
+    expect(dateOutsideTrip('2026-11-29T11:15', days)).toBe(true)
+  })
+  it('accepterer datoer på rejsen og manglende dato', () => {
+    expect(dateOutsideTrip('2026-12-28T11:15', days)).toBe(false)
+    expect(dateOutsideTrip('11:15', days)).toBe(false)
+    expect(dateOutsideTrip(undefined, days)).toBe(false)
+  })
+  it('tillader ankomst dagen efter sidste dag med slack', () => {
+    expect(dateOutsideTrip('2026-12-29T05:50', days)).toBe(true)
+    expect(dateOutsideTrip('2026-12-29T05:50', days, 1)).toBe(false)
+  })
+})
+
+describe('withDate', () => {
+  it('beholder klokkeslættet', () => {
+    expect(withDate('2026-11-29T11:15', '2026-12-29')).toBe('2026-12-29T11:15')
   })
 })
