@@ -104,6 +104,21 @@
   overflow-wrap: anywhere;
 }
 
+/* Hvor man er på dagen: rejsedag eller sted + overnatning. */
+.where {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.where svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
 .who {
   color: var(--color-text-muted);
   font-style: italic;

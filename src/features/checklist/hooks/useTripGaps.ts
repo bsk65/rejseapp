@@ -24,5 +24,5 @@ export function useTripGaps(
     () => groupGaps(findGaps({ days, entries, stays, reservations }, travelerUids), days),
     [days, entries, stays, reservations, travelerUids],
   )
-  return { groups, travelerUids, openCount: openGapCount(groups) }
+  return { groups, travelerUids, entries, openCount: openGapCount(groups) }
 }

@@ -5,6 +5,7 @@ import type { Reservation } from '../../reservations/types'
 import type { Stay } from '../../stays/types'
 import { useMarkGapOk } from '../hooks/useMarkGapOk'
 import { useTripGaps } from '../hooks/useTripGaps'
+import { whereaboutsOn } from '../logic/whereabouts'
 import { gapKindIcon, gapKindLabel, isOkKind, type Gap } from '../types'
 import { GapRow } from './GapRow'
 import styles from './TripChecklist.module.css'
@@ -32,9 +33,18 @@ export function TripChecklist({
   onClose: () => void
 }) {
   const { t } = useT()
-  const { groups, travelerUids } = useTripGaps(tripId, days, stays, reservations, userUid)
+  const { groups, travelerUids, entries } = useTripGaps(tripId, days, stays, reservations, userUid)
   const { setOk, error } = useMarkGapOk(tripId)
   const nothingAtAll = groups.every((group) => group.open.length === 0)
+
+  /** Hvor man er på dagen — kun for nætter og dage uden aktivitet (rejse-huller viser selv stederne). */
+  function whereabouts(gap: Gap) {
+    if (gap.kind !== 'overnatning' && gap.kind !== 'aktivitet') return undefined
+    const day = days.find((d) => d.id === gap.dayId)
+    if (!day) return undefined
+    const uid = gap.people.includes(userUid) ? userUid : gap.people[0]
+    return whereaboutsOn({ days, entries, stays, reservations }, day, uid)
+  }
 
   function toggleOk(gap: Gap, ok: boolean) {
     const day = days.find((d) => d.id === gap.dayId)
@@ -71,6 +81,7 @@ export function TripChecklist({
                     key={gap.key}
                     gap={gap}
                     travelerUids={travelerUids}
+                    whereabouts={whereabouts(gap)}
                     onShowDay={onShowDay}
                     actionLabel={isOkKind(gap.kind) ? t('checklist.markOk') : undefined}
                     onAction={() => toggleOk(gap, true)}
@@ -88,6 +99,7 @@ export function TripChecklist({
                     key={gap.key}
                     gap={gap}
                     travelerUids={travelerUids}
+                    whereabouts={whereabouts(gap)}
                     muted
                     onShowDay={onShowDay}
                     actionLabel={t('checklist.undoOk')}
