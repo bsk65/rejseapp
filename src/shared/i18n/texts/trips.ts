@@ -37,6 +37,9 @@ export const tripsTexts = defineTexts({
     tabTickets: 'Billetter & tider',
     tabMap: 'Kort & spor',
     tabPlay: 'Afspil',
+    tabPermits: 'Tilladelser',
+    viewMap: 'Kort',
+    mapViewLabel: 'Vis kort eller afspil rejsen',
     photosWithoutDay: 'Billeder uden dag',
     deleteTrip: 'Slet rejse',
     deleteConfirm:
@@ -112,6 +115,9 @@ export const tripsTexts = defineTexts({
     tabTickets: 'Tickets & times',
     tabMap: 'Map & track',
     tabPlay: 'Play',
+    tabPermits: 'Permits',
+    viewMap: 'Map',
+    mapViewLabel: 'Show the map or play the trip',
     photosWithoutDay: 'Photos without a day',
     deleteTrip: 'Delete trip',
     deleteConfirm:

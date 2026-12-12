@@ -5,8 +5,10 @@ import { useT } from '../../../shared/i18n/useT'
 import { Button } from '../../../shared/ui/Button'
 import styles from './TicketUpload.module.css'
 
+type UploadKind = 'billet' | 'boardingkort' | 'reservation' | 'tilladelse'
+
 const variants: Record<
-  'billet' | 'boardingkort' | 'reservation',
+  UploadKind,
   { accept: string; label: TextKey; pending: TextKey; hint: TextKey }
 > = {
   billet: {
@@ -27,12 +29,18 @@ const variants: Record<
     pending: 'segments.uploadingTicket',
     hint: 'reservations.addTicketHint',
   },
+  tilladelse: {
+    accept: 'image/*,application/pdf',
+    label: 'permits.addFile',
+    pending: 'segments.uploadingTicket',
+    hint: 'permits.addFileHint',
+  },
 }
 
 /**
  * "Tilføj billet": PDF, foto eller skærmbillede af billetten (tog, bus, færge).
  * "Scan boardingkort" (fly): foto eller skærmbillede af boardingkortets stregkode.
- * "Tilføj billet eller bekræftelse" (reservationer): som billetten.
+ * "Tilføj billet eller bekræftelse" (reservationer) og "Tilføj fil" (tilladelser): som billetten.
  */
 export function TicketUpload({
   kind,
@@ -40,7 +48,7 @@ export function TicketUpload({
   error,
   onFile,
 }: {
-  kind: 'billet' | 'boardingkort' | 'reservation'
+  kind: UploadKind
   uploading: boolean
   error: Message | null
   onFile: (file: File) => Promise<void>

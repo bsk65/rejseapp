@@ -30,9 +30,12 @@ function PdfLink({ pass, label }: { pass: BoardingPassImage; label: string }) {
 export function BoardingPassButtons({
   passes,
   onRemove,
+  ticketLabel,
 }: {
   passes: BoardingPassImage[] | undefined
   onRemove?: (pass: BoardingPassImage) => Promise<void>
+  /** Teksten på en uploadet fil i stedet for "Vis billet · {name}" (f.eks. tilladelser). */
+  ticketLabel?: (name: string) => string
 }) {
   const { t } = useT()
   const [showing, setShowing] = useState<BoardingPassImage | null>(null)
@@ -46,7 +49,7 @@ export function BoardingPassButtons({
         const name = formatPassengerName(pass.passengerName)
         const isTicket = pass.kind === 'billet'
         const label = isTicket
-          ? t('segments.showTicket', { name })
+          ? (ticketLabel?.(name) ?? t('segments.showTicket', { name }))
           : t('segments.showPass', { name })
         return (
           <div key={pass.storagePath} className={styles.row}>

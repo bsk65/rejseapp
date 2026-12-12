@@ -5,6 +5,7 @@ import { commonTexts } from './common'
 import { costsTexts } from './costs'
 import { daysTexts } from './days'
 import { peopleTexts } from './people'
+import { permitsTexts } from './permits'
 import { reservationsTexts } from './reservations'
 import { segmentsTexts } from './segments'
 import { staysTexts } from './stays'
@@ -30,4 +31,5 @@ export const texts = {
   people: peopleTexts,
   costs: costsTexts,
   checklist: checklistTexts,
+  permits: permitsTexts,
 }

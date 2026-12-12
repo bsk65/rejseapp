@@ -100,7 +100,7 @@ export async function updateTripGuests(tripId: string, guestUids: string[]): Pro
 
 /**
  * Opdaterer hvem der er medlem af rejsen. Cascader det nye memberUids ned på
- * alle eksisterende days/segments/stays/reservations (denormaliseret adgangsfelt, se CLAUDE.md),
+ * alle eksisterende days/segments/stays/reservations/permits (denormaliseret adgangsfelt, se CLAUDE.md),
  * ellers ville nuværende indhold blive utilgængeligt for de tilføjede/fjernede
  * medlemmer. Client-side batch — antager rejsens samlede days+segments+stays holder
  * sig et godt stykke under Firestores grænse på 500 skrivninger pr. batch.
@@ -126,6 +126,12 @@ export async function updateTripMembers(
       where('memberUids', 'array-contains', ownerUid),
     ),
   )
+  const permitsSnapshot = await getDocs(
+    query(
+      collection(db, 'trips', tripId, 'permits'),
+      where('memberUids', 'array-contains', ownerUid),
+    ),
+  )
 
   const segmentsSnapshots = await Promise.all(
     daysSnapshot.docs.map((dayDoc) =>
@@ -140,6 +146,7 @@ export async function updateTripMembers(
   daysSnapshot.docs.forEach((dayDoc) => batch.update(dayDoc.ref, { memberUids }))
   staysSnapshot.docs.forEach((stayDoc) => batch.update(stayDoc.ref, { memberUids }))
   reservationsSnapshot.docs.forEach((resDoc) => batch.update(resDoc.ref, { memberUids }))
+  permitsSnapshot.docs.forEach((permitDoc) => batch.update(permitDoc.ref, { memberUids }))
   segmentsSnapshots.forEach((snapshot) =>
     snapshot.docs.forEach((segDoc) => batch.update(segDoc.ref, { memberUids })),
   )
@@ -174,7 +181,7 @@ export async function extendTrip(
 const DELETE_BATCH_SIZE = 400
 
 /**
- * Sletter rejsens dage, segmenter, overnatninger, reservationer (inkl. ejerens egne
+ * Sletter rejsens dage, segmenter, overnatninger, reservationer, tilladelser (inkl. ejerens egne
  * boardingkort- og billetfiler) og til sidst selve rejsen. Billeder og spor slettes
  * først af deres egne features (se useDeleteTrip). Rejse-dokumentet slettes
  * sidst, så en afbrudt sletning kan gentages — reglerne for billeder/spor
@@ -196,6 +203,12 @@ export async function deleteTripContent(tripId: string, ownerUid: string): Promi
       where('memberUids', 'array-contains', ownerUid),
     ),
   )
+  const permitsSnapshot = await getDocs(
+    query(
+      collection(db, 'trips', tripId, 'permits'),
+      where('memberUids', 'array-contains', ownerUid),
+    ),
+  )
   const segmentsSnapshots = await Promise.all(
     daysSnapshot.docs.map((dayDoc) =>
       getDocs(
@@ -209,6 +222,7 @@ export async function deleteTripContent(tripId: string, ownerUid: string): Promi
     ...daysSnapshot.docs,
     ...staysSnapshot.docs,
     ...reservationsSnapshot.docs,
+    ...permitsSnapshot.docs,
   ].map((d) => d.ref)
 
   for (let start = 0; start < refs.length; start += DELETE_BATCH_SIZE) {
@@ -217,19 +231,25 @@ export async function deleteTripContent(tripId: string, ownerUid: string): Promi
     await batch.commit()
   }
 
-  await deleteBoardingPassFiles([...segmentDocs, ...reservationsSnapshot.docs])
+  await deleteBoardingPassFiles([
+    ...segmentDocs,
+    ...reservationsSnapshot.docs,
+    ...permitsSnapshot.docs,
+  ])
   await deleteDoc(doc(db, 'trips', tripId))
 }
 
 /**
- * Segmenters boardingkort/billetter og reservationers billetter. Storage lader
+ * Segmenters boardingkort/billetter, reservationers billetter og tilladelsers filer. Storage lader
  * kun uploaderen slette — rejsefællers filer efterlades.
  */
 async function deleteBoardingPassFiles(docs: QueryDocumentSnapshot<DocumentData>[]) {
   const boardingPaths = docs.flatMap((d) =>
-    ((d.data().boardingPasses ?? d.data().tickets ?? []) as { storagePath: string }[]).map(
-      (p) => p.storagePath,
-    ),
+    (
+      (d.data().boardingPasses ?? d.data().tickets ?? d.data().files ?? []) as {
+        storagePath: string
+      }[]
+    ).map((p) => p.storagePath),
   )
   await Promise.all(
     boardingPaths.map((path) => deleteObject(ref(storage, path)).catch(() => undefined)),

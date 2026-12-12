@@ -20,23 +20,25 @@ import { OfflinePasses } from '../../segments/components/OfflinePasses'
 import { TicketsView } from '../../segments/components/TicketsView'
 import { useStays } from '../../stays/hooks/useStays'
 import { useReservations } from '../../reservations/hooks/useReservations'
-import { SummaryView } from '../../summary/components/SummaryView'
+import { PermitsView } from '../../permits/components/PermitsView'
+import { usePermits } from '../../permits/hooks/usePermits'
 import { formatDateRange } from '../logic/tripDates'
 import { useRemoveTripDay } from '../hooks/useRemoveTripDay'
 import { useTrip } from '../hooks/useTrip'
 import { DeleteTripButton } from './DeleteTripButton'
 import { ExtendTripForm } from './ExtendTripForm'
 import { ShareTripDialog } from './ShareTripDialog'
-import { TripMapTab } from './TripMapTab'
+import { MapPlayPanel } from './MapPlayPanel'
+import { ViewToggle } from './ViewToggle'
 import styles from './TripDetailPage.module.css'
 
-type TripTab = 'dage' | 'billetter' | 'kort' | 'opsummering'
+type TripTab = 'dage' | 'billetter' | 'kort' | 'tilladelser'
 
 const TABS: { id: TripTab; labelKey: TextKey }[] = [
   { id: 'dage', labelKey: 'trips.tabDays' },
   { id: 'billetter', labelKey: 'trips.tabTickets' },
   { id: 'kort', labelKey: 'trips.tabMap' },
-  { id: 'opsummering', labelKey: 'trips.tabPlay' },
+  { id: 'tilladelser', labelKey: 'trips.tabPermits' },
 ]
 
 function isTripTab(value: string | null): value is TripTab {
@@ -52,6 +54,7 @@ export function TripDetailPage() {
   const { photos } = usePhotos(tripId, user?.uid)
   const { stays, error: staysError } = useStays(tripId, user?.uid)
   const { reservations, error: reservationsError } = useReservations(tripId, user?.uid)
+  const { permits, error: permitsError } = usePermits(tripId, user?.uid)
   const [searchParams, setSearchParams] = useSearchParams()
   const [highlightedDayId, setHighlightedDayId] = useState<string | null>(null)
   const [showShareDialog, setShowShareDialog] = useState(false)
@@ -60,16 +63,21 @@ export function TripDetailPage() {
   const { removeDay, error: removeDayError } = useRemoveTripDay(trip, days, user?.uid)
 
   // Valgt fane ligger i URL'en (?fane=...), så den overlever en genindlæsning.
+  // "Afspil" var før sin egen fane (?fane=opsummering) — gamle links virker stadig.
   const tabParam = searchParams.get('fane')
-  const activeTab: TripTab = isTripTab(tabParam) ? tabParam : 'dage'
+  const legacyPlay = tabParam === 'opsummering'
+  const activeTab: TripTab = legacyPlay ? 'kort' : isTripTab(tabParam) ? tabParam : 'dage'
 
-  // Dage-fanen kan vises som liste (standard) eller kalender (?visning=kalender).
+  // Dage-fanen kan vises som liste (standard) eller kalender (?visning=kalender),
+  // "Kort & spor" som kort (standard) eller afspilning (?afspil=1).
   const calendarView = searchParams.get('visning') === 'kalender'
+  const playView = legacyPlay || searchParams.get('afspil') === '1'
 
-  function selectTab(tab: TripTab, calendar = calendarView) {
+  function selectTab(tab: TripTab, calendar = calendarView, play = playView) {
     const params: Record<string, string> = {}
     if (tab !== 'dage') params.fane = tab
     if (calendar) params.visning = 'kalender'
+    if (play) params.afspil = '1'
     setSearchParams(params, { replace: true })
   }
 
@@ -103,7 +111,13 @@ export function TripDetailPage() {
 
   return (
     <PeopleProvider selfUid={user.uid} memberUids={trip.memberUids} guestUids={trip.guestUids}>
-      <OfflinePasses tripId={trip.id} days={days} userUid={user.uid} reservations={reservations} />
+      <OfflinePasses
+        tripId={trip.id}
+        days={days}
+        userUid={user.uid}
+        reservations={reservations}
+        permits={permits}
+      />
       <div className={styles.page}>
         <div className={styles.topBar}>
           <Link to="/" className={styles.back}>
@@ -207,19 +221,15 @@ export function TripDetailPage() {
           {staysError && <p className={styles.error}>{t(staysError)}</p>}
           {reservationsError && <p className={styles.error}>{t(reservationsError)}</p>}
           {days.length > 0 && (
-            <div className={styles.viewToggle} role="group" aria-label={t('calendar.viewLabel')}>
-              {[false, true].map((calendar) => (
-                <button
-                  key={String(calendar)}
-                  type="button"
-                  className={styles.viewOption}
-                  aria-pressed={calendarView === calendar}
-                  onClick={() => selectTab('dage', calendar)}
-                >
-                  {calendar ? `📅 ${t('calendar.viewCalendar')}` : t('calendar.viewList')}
-                </button>
-              ))}
-            </div>
+            <ViewToggle
+              label={t('calendar.viewLabel')}
+              options={[
+                { id: 'liste', label: t('calendar.viewList') },
+                { id: 'kalender', label: `📅 ${t('calendar.viewCalendar')}` },
+              ]}
+              active={calendarView ? 'kalender' : 'liste'}
+              onChange={(view) => selectTab('dage', view === 'kalender')}
+            />
           )}
           {calendarView && !daysLoading ? (
             <CalendarView
@@ -262,29 +272,27 @@ export function TripDetailPage() {
           />
         </div>
 
-        <div className={styles.tabPanel} hidden={activeTab !== 'kort'}>
-          <TripMapTab
-            trip={trip}
-            userUid={user.uid}
-            days={days}
-            photos={photos}
-            stays={stays}
-            onShowDay={showDay}
-          />
-        </div>
+        <MapPlayPanel
+          trip={trip}
+          userUid={user.uid}
+          days={days}
+          photos={photos}
+          stays={stays}
+          active={activeTab === 'kort'}
+          playing={playView}
+          onPlayingChange={(play) => selectTab('kort', calendarView, play)}
+          onShowDay={showDay}
+        />
 
-        {/* Opsummeringen monteres kun, mens fanen er åben — der er intet at
-          bevare, og animationen skal ikke køre i baggrunden. */}
-        {activeTab === 'opsummering' && (
-          <SummaryView
+        <div className={styles.tabPanel} hidden={activeTab !== 'tilladelser'}>
+          {permitsError && <p className={styles.error}>{t(permitsError)}</p>}
+          <PermitsView
             tripId={trip.id}
             userUid={user.uid}
-            dayCount={trip.days}
-            days={days}
-            photos={photos}
-            stays={stays}
+            memberUids={trip.memberUids}
+            permits={permits}
           />
-        )}
+        </div>
 
         {isOwner && activeTab === 'dage' && (
           <DeleteTripButton
