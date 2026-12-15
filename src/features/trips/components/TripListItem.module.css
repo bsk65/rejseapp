@@ -10,6 +10,11 @@
   color: inherit;
 }
 
+/* Billedet går tættere på kanten end teksten. */
+.item[data-cover='true'] {
+  padding: 7px 16px 7px 8px;
+}
+
 .text {
   flex: 1;
   min-width: 0;

@@ -16,7 +16,7 @@ export function TripListItem({ trip }: { trip: Trip }) {
   const { t } = useT()
   return (
     <li>
-      <Link to={`/rejser/${trip.id}`} className={styles.item}>
+      <Link to={`/rejser/${trip.id}`} className={styles.item} data-cover={Boolean(trip.coverPath)}>
         {trip.coverPath && <TripCoverImage storagePath={trip.coverPath} size="small" />}
         <div className={styles.text}>
           <p className={styles.title}>
