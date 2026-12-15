@@ -30,6 +30,7 @@ import { ExtendTripForm } from './ExtendTripForm'
 import { ShareTripDialog } from './ShareTripDialog'
 import { MapPlayPanel } from './MapPlayPanel'
 import { TripCover } from './TripCover'
+import { TripDestinations } from './TripDestinations'
 import { ViewToggle } from './ViewToggle'
 import styles from './TripDetailPage.module.css'
 
@@ -165,6 +166,8 @@ export function TripDetailPage() {
             )}
           </div>
         </div>
+
+        <TripDestinations trip={trip} />
 
         {showChecklist && (
           <TripChecklist

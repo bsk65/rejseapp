@@ -2,7 +2,6 @@ import { useState, type FormEvent } from 'react'
 import type { TextKey } from '../../../shared/i18n/translator'
 import { useT } from '../../../shared/i18n/useT'
 import { Button } from '../../../shared/ui/Button'
-import { PlaceSearchInput } from '../../../shared/ui/PlaceSearchInput'
 import { TextField } from '../../../shared/ui/TextField'
 import type { Place } from '../../../shared/types/place'
 import { useCreateDays } from '../../days/hooks/useCreateDays'
@@ -13,7 +12,7 @@ import {
   countTripDays,
   parseDayCount,
 } from '../logic/tripDates'
-import { placeLabel } from '../../../shared/utils/placeLabel'
+import { DestinationsEditor } from './DestinationsEditor'
 import styles from './CreateTripForm.module.css'
 
 export function CreateTripForm({
@@ -57,16 +56,6 @@ export function CreateTripForm({
     setDaysText(digits)
     const days = parseDayCount(digits)
     if (startDate && days && days <= MAX_DAYS) setEndDate(computeEndDate(startDate, days))
-  }
-
-  function addDestination(place: Place) {
-    setDestinations((prev) =>
-      prev.some((d) => d.placeId === place.placeId) ? prev : [...prev, place],
-    )
-  }
-
-  function removeDestination(placeId: string) {
-    setDestinations((prev) => prev.filter((d) => d.placeId !== placeId))
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -132,23 +121,7 @@ export function CreateTripForm({
       </div>
       {endBeforeStart && <p className={styles.error}>{t('trips.endBeforeStart')}</p>}
 
-      <PlaceSearchInput label={t('trips.addDestination')} onSelect={addDestination} />
-      {destinations.length > 0 && (
-        <ul className={styles.destinations}>
-          {destinations.map((place) => (
-            <li key={place.placeId} className={styles.destinationChip}>
-              <span>{placeLabel(place)}</span>
-              <button
-                type="button"
-                onClick={() => removeDestination(place.placeId)}
-                aria-label={t('trips.removeDestination', { name: place.name })}
-              >
-                ×
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <DestinationsEditor destinations={destinations} onChange={setDestinations} />
 
       {shownError && <p className={styles.error}>{t(shownError, { max: MAX_DAYS })}</p>}
       <Button type="submit" disabled={pending || endBeforeStart}>

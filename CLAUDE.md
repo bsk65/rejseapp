@@ -148,6 +148,10 @@ Billeder har deres eget adgangsfelt, `photoViewerUids`, i stedet for det alminde
 
 **Storage håndhæver IKKE dette samme medlemskabstjek.** Det blev forsøgt med et tværgående `firestore.get(/databases/(default)/documents/trips/$(tripId))`-opslag i `storage.rules`, men det fejlede i praksis med `storage/unauthorized` i dette miljø (Firestore ligger i `eur3`, Storage i `eur4` — muligvis relateret, ikke undersøgt til bunds; kan også kræve en Cloud Function eller anden opsætning). Efter aftale med brugeren er Storage-reglen i stedet forenklet til "man skal være logget ind, og kun skrive i sin egen uid-mappe" — den reelle adgangskontrol ligger i Firestores `photoViewerUids`, og et `storagePath` er ikke gættbart uden først at have fået det legitimt derfra. Hvis dette skal strammes op senere, er næste skridt formentlig en Cloud Function der validerer uploads, ikke endnu et forsøg på samme rules-tilgang.
 
+### Destinationer (`trip.destinations`)
+
+Ordnet liste (f.eks. Rom → Malaga), kun til visning: linjen i oversigten og på rejsesiden, samt blå nåle/stiplet linje på kortet. Udfylder ikke dagenes Fra/Til. `DestinationsEditor` (tilføj, flyt op/ned, fjern) deles af opret-formularen og `TripDestinations` under rejsens titel, hvor alle medlemmer kan rette dem.
+
 ### Forsidebillede (`trip.coverPath`)
 
 Ét billede pr. rejse, vist småt i oversigten (`TripListItem`) og bredt øverst på Dage-fanen (`TripCover`). Alle medlemmer må vælge/skifte/fjerne det. Det er adskilt fra rejsens almindelige billeder (`photos`) og følger **ikke** `sharedCategories.photos`: alle medlemmer kan se det. `toCoverJpeg` skalerer ned til højst 1000 px og fjerner EXIF/GPS før upload til `trips/{tripId}/{uid}/forside-{uuid}`. Knappen til almindelige billeder ("Tilføj billeder til dagene") ligger under dagene.

@@ -21,6 +21,7 @@ import { deleteObject, ref, uploadBytes } from 'firebase/storage'
 import { db, storage } from '../../firebase/config'
 import type { TripExtension } from './logic/extendTrip'
 import type { DayRemoval } from './logic/removeEndDay'
+import type { Place } from '../../shared/types/place'
 import type { NewTripInput, SharedCategories, Trip, TripStatus } from './types'
 
 const tripsCollection = collection(db, 'trips')
@@ -87,6 +88,10 @@ export async function createTrip(ownerUid: string, input: NewTripInput): Promise
 
 export async function updateTripStatus(tripId: string, status: TripStatus): Promise<void> {
   await updateDoc(doc(db, 'trips', tripId), { status })
+}
+
+export async function updateTripDestinations(tripId: string, destinations: Place[]): Promise<void> {
+  await updateDoc(doc(db, 'trips', tripId), { destinations })
 }
 
 export async function updateTripSharedCategories(
