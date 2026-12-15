@@ -6,8 +6,10 @@
 }
 
 .frame[data-size='small'] {
-  width: 84px;
-  height: 84px;
+  width: 78px;
+  height: 78px;
+  /* Rager ind i kassens luft, så billedet fylder mere uden at gøre kassen højere. */
+  margin: -7px 0;
 }
 
 .frame[data-size='wide'] {

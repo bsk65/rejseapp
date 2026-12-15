@@ -12,7 +12,8 @@
 
 /* Billedet går tættere på kanten end teksten. */
 .item[data-cover='true'] {
-  padding: 7px 16px 7px 8px;
+  gap: 8px;
+  padding-left: 7px;
 }
 
 .text {
