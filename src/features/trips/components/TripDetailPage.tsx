@@ -29,6 +29,7 @@ import { DeleteTripButton } from './DeleteTripButton'
 import { ExtendTripForm } from './ExtendTripForm'
 import { ShareTripDialog } from './ShareTripDialog'
 import { MapPlayPanel } from './MapPlayPanel'
+import { TripCover } from './TripCover'
 import { ViewToggle } from './ViewToggle'
 import styles from './TripDetailPage.module.css'
 
@@ -204,20 +205,7 @@ export function TripDetailPage() {
         {/* Alle faner forbliver monteret (kun skjult), så f.eks. en igangværende
           GPS-sporing på "Kort & spor" ikke stopper, når man skifter fane. */}
         <div className={styles.tabPanel} hidden={activeTab !== 'dage'}>
-          <PhotoUploadButton
-            tripId={trip.id}
-            uploaderUid={user.uid}
-            tripOwnerUid={trip.ownerUid}
-            memberUids={trip.memberUids}
-            sharePhotos={trip.sharedCategories.photos}
-            days={days}
-          />
-          {unsortedPhotos.length > 0 && (
-            <div>
-              <p className={styles.sectionLabel}>{t('trips.photosWithoutDay')}</p>
-              <PhotoGallery tripId={trip.id} photos={unsortedPhotos} />
-            </div>
-          )}
+          <TripCover trip={trip} userUid={user.uid} />
           {staysError && <p className={styles.error}>{t(staysError)}</p>}
           {reservationsError && <p className={styles.error}>{t(reservationsError)}</p>}
           {days.length > 0 && (
@@ -255,6 +243,20 @@ export function TripDetailPage() {
               onDeleteDay={isOwner ? removeDay : undefined}
               deleteError={removeDayError}
             />
+          )}
+          <PhotoUploadButton
+            tripId={trip.id}
+            uploaderUid={user.uid}
+            tripOwnerUid={trip.ownerUid}
+            memberUids={trip.memberUids}
+            sharePhotos={trip.sharedCategories.photos}
+            days={days}
+          />
+          {unsortedPhotos.length > 0 && (
+            <div>
+              <p className={styles.sectionLabel}>{t('trips.photosWithoutDay')}</p>
+              <PhotoGallery tripId={trip.id} photos={unsortedPhotos} />
+            </div>
           )}
           {!daysLoading && !calendarView && (
             <ExtendTripForm trip={trip} days={days} userUid={user.uid} />

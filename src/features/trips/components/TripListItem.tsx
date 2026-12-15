@@ -3,6 +3,7 @@ import type { TextKey } from '../../../shared/i18n/translator'
 import { useT } from '../../../shared/i18n/useT'
 import { formatDateRange } from '../logic/tripDates'
 import type { Trip } from '../types'
+import { TripCoverImage } from './TripCoverImage'
 import styles from './TripListItem.module.css'
 
 const statusLabel: Record<Trip['status'], TextKey> = {
@@ -16,7 +17,8 @@ export function TripListItem({ trip }: { trip: Trip }) {
   return (
     <li>
       <Link to={`/rejser/${trip.id}`} className={styles.item}>
-        <div>
+        {trip.coverPath && <TripCoverImage storagePath={trip.coverPath} size="small" />}
+        <div className={styles.text}>
           <p className={styles.title}>
             {trip.title}
             {trip.memberUids.length > 1 && (

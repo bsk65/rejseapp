@@ -24,6 +24,8 @@ export type Trip = {
   guestUids: string[]
   sharedCategories: SharedCategories
   status: TripStatus
+  /** Forsidebilledet i Storage (mangler = intet). Kan ses af alle medlemmer. */
+  coverPath?: string
   createdAt: Timestamp | null
 }
 

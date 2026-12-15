@@ -2,7 +2,9 @@ import {
   addDoc,
   collection,
   deleteDoc,
+  deleteField,
   doc,
+  getDoc,
   getDocs,
   onSnapshot,
   orderBy,
@@ -15,7 +17,7 @@ import {
   type QueryDocumentSnapshot,
   type Unsubscribe,
 } from 'firebase/firestore'
-import { deleteObject, ref } from 'firebase/storage'
+import { deleteObject, ref, uploadBytes } from 'firebase/storage'
 import { db, storage } from '../../firebase/config'
 import type { TripExtension } from './logic/extendTrip'
 import type { DayRemoval } from './logic/removeEndDay'
@@ -36,6 +38,7 @@ function toTrip(docSnap: QueryDocumentSnapshot<DocumentData>): Trip {
     guestUids: data.guestUids ?? [],
     sharedCategories: data.sharedCategories ?? { photos: false, track: false },
     status: data.status,
+    coverPath: data.coverPath ?? undefined,
     createdAt: data.createdAt ?? null,
   }
 }
@@ -91,6 +94,34 @@ export async function updateTripSharedCategories(
   sharedCategories: SharedCategories,
 ): Promise<void> {
   await updateDoc(doc(db, 'trips', tripId), { sharedCategories })
+}
+
+/** Storage lader kun uploaderen slette — en rejsefælles gamle forsidebillede efterlades. */
+async function deleteCoverFile(coverPath: string): Promise<void> {
+  await deleteObject(ref(storage, coverPath)).catch(() => undefined)
+}
+
+/** Gemmer et nyt forsidebillede på rejsen og sletter filen bag det forrige. */
+export async function setTripCover(
+  tripId: string,
+  uploaderUid: string,
+  image: Blob,
+  previousPath: string | undefined,
+): Promise<void> {
+  const coverPath = `trips/${tripId}/${uploaderUid}/forside-${crypto.randomUUID()}`
+  await uploadBytes(ref(storage, coverPath), image, { contentType: 'image/jpeg' })
+  try {
+    await updateDoc(doc(db, 'trips', tripId), { coverPath })
+  } catch (err) {
+    await deleteCoverFile(coverPath)
+    throw err
+  }
+  if (previousPath) await deleteCoverFile(previousPath)
+}
+
+export async function removeTripCover(tripId: string, coverPath: string): Promise<void> {
+  await updateDoc(doc(db, 'trips', tripId), { coverPath: deleteField() })
+  await deleteCoverFile(coverPath)
 }
 
 /** Hvem der kun kigger med (se Trip.guestUids). Kun ejeren må ændre det. */
@@ -236,7 +267,10 @@ export async function deleteTripContent(tripId: string, ownerUid: string): Promi
     ...reservationsSnapshot.docs,
     ...permitsSnapshot.docs,
   ])
-  await deleteDoc(doc(db, 'trips', tripId))
+  const tripRef = doc(db, 'trips', tripId)
+  const coverPath = (await getDoc(tripRef)).data()?.coverPath as string | undefined
+  if (coverPath) await deleteCoverFile(coverPath)
+  await deleteDoc(tripRef)
 }
 
 /**
