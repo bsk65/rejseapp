@@ -6,7 +6,7 @@ import { travelersLabel } from '../../segments/logic/travelers'
 import type { Permit } from '../types'
 import styles from './PermitCard.module.css'
 
-/** En tilladelse i fanen "Tilladelser": navn, periode, hvem den gælder for og filerne. */
+/** En tilladelse i fanen "Dokumenter": navn, periode, hvem den gælder for og filerne. */
 export function PermitCard({ permit, onEdit }: { permit: Permit; onEdit: () => void }) {
   const { t, locale } = useT()
   const { shared, memberUids, guestUids, selfUid, nameOf } = usePeople()

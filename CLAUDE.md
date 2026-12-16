@@ -10,7 +10,7 @@ Rejseappen er en dansksproget PWA til at planlægge og dokumentere rejser: opret
 
 Gælder hele projektet, ikke kun ved aflevering.
 
-- **Modulær opbygning pr. feature** under `src/features/`: `trips`, `days`, `segments`, `stays`, `friends`, `photos`, `tracking`, `summary`, `auth`, `permits` (fanen "Tilladelser"). Hver feature har sine egne `components/`, `hooks/`, `types.ts`, `repository.ts` og evt. `logic/`.
+- **Modulær opbygning pr. feature** under `src/features/`: `trips`, `days`, `segments`, `stays`, `friends`, `photos`, `tracking`, `summary`, `auth`, `permits` (fanen "Dokumenter"). Hver feature har sine egne `components/`, `hooks/`, `types.ts`, `repository.ts` og evt. `logic/`.
 - **Firestore-kald isoleres i et datalag.** Kun `repository.ts`-filer i hver feature kalder Firestore direkte. UI-komponenter rører aldrig Firestore — de bruger kun hooks, som bruger repository-funktioner.
 - **Fælles kode** i `src/shared/`: `ui/` (generiske komponenter), `hooks/`, `utils/`, `types/`. Noget flyttes hertil, når det bruges af mere end én feature — ikke før.
 - **Filstørrelse:** ingen fil over ca. 200-300 linjer. Del op i stedet for at lade den vokse. Én komponent pr. fil, navngivet som filen.

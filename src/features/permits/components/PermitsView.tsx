@@ -6,7 +6,7 @@ import { PermitCard } from './PermitCard'
 import { PermitForm } from './PermitForm'
 import styles from './PermitsView.module.css'
 
-/** Fanen "Tilladelser": særlige tilladelser til rejsen, med PDF'er og billeder. */
+/** Fanen "Dokumenter": særlige tilladelser til rejsen, med PDF'er og billeder. */
 export function PermitsView({
   tripId,
   userUid,
