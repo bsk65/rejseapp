@@ -13,6 +13,8 @@ export type BoardingPassImage = {
   kind?: 'billet'
   /** Filtypen, f.eks. "application/pdf" — mangler på ældre boardingkort (altid billeder). */
   contentType?: string
+  /** Filens oprindelige navn, f.eks. "Forsikring.pdf" — mangler på ældre filer. */
+  fileName?: string
 }
 
 export type TransportMode = 'fly' | 'tog' | 'bil' | 'bus' | 'færge' | 'gang'

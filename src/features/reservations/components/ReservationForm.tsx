@@ -192,7 +192,7 @@ export function ReservationForm({
         kind="reservation"
         uploading={files.uploading}
         error={files.error}
-        onFile={(file) => files.add(file, nameOf(userUid), userUid)}
+        onFiles={(chosen) => files.add(chosen, nameOf(userUid), userUid)}
       />
 
       {textField('bookingRef', t('reservations.bookingRef'))}

@@ -174,7 +174,7 @@ export function SegmentDetailForm({
           kind={segment.mode === 'fly' ? 'boardingkort' : 'billet'}
           uploading={uploading}
           error={uploadError}
-          onFile={handleTicketFile}
+          onFiles={([file]) => handleTicketFile(file)}
         />
       )}
 

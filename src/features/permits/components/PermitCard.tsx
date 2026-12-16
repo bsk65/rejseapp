@@ -47,7 +47,7 @@ export function PermitCard({ permit, onEdit }: { permit: Permit; onEdit: () => v
       {permit.files && permit.files.length > 0 ? (
         <BoardingPassButtons
           passes={permit.files}
-          ticketLabel={(name) => t('permits.showFile', { name })}
+          ticketLabel={(name, file) => file.fileName ?? t('permits.showFile', { name })}
         />
       ) : (
         <p className={styles.noFiles}>{t('permits.noFiles')}</p>

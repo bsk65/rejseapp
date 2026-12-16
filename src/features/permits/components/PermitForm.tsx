@@ -134,13 +134,13 @@ export function PermitForm({
       <BoardingPassButtons
         passes={files.tickets}
         onRemove={files.remove}
-        ticketLabel={(name) => t('permits.showFile', { name })}
+        ticketLabel={(name, file) => file.fileName ?? t('permits.showFile', { name })}
       />
       <TicketUpload
         kind="tilladelse"
         uploading={files.uploading}
         error={files.error}
-        onFile={(file) => files.add(file, nameOf(userUid), userUid)}
+        onFiles={(chosen) => files.add(chosen, nameOf(userUid), userUid)}
       />
 
       {textField('reference', t('permits.reference'))}

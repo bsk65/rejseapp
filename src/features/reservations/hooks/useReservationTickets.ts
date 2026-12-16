@@ -16,20 +16,25 @@ export function useReservationTickets(tripId: string, initial: BoardingPassImage
   const [error, setError] = useState<Message | null>(null)
   const unsaved = useRef<string[]>([])
   const removed = useRef<string[]>([])
+  const closed = useRef(false)
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    closed.current = false
+    return () => {
+      closed.current = true
       unsaved.current.forEach((path) => void deleteStorageFile(path))
       unsaved.current = []
-    },
-    [],
-  )
+    }
+  }, [])
 
-  async function add(file: File, passengerName: string, ownerUid: string): Promise<void> {
-    setUploading(true)
-    setError(null)
+  async function addOne(file: File, passengerName: string, ownerUid: string): Promise<boolean> {
     try {
       const storagePath = await uploadBoardingPassImage(tripId, ownerUid, file, 'billet')
+      // Formularen blev lukket undervejs: filen hører ikke til noget.
+      if (closed.current) {
+        await deleteStorageFile(storagePath)
+        return true
+      }
       unsaved.current.push(storagePath)
       setTickets((prev) => [
         ...prev,
@@ -39,13 +44,32 @@ export function useReservationTickets(tripId: string, initial: BoardingPassImage
           ownerUid,
           kind: 'billet',
           contentType: file.type || 'image/jpeg',
+          fileName: file.name,
         },
       ])
+      return true
     } catch {
-      setError({ key: 'segments.ticketNotSaved' })
-    } finally {
-      setUploading(false)
+      return false
     }
+  }
+
+  /** Lægger filerne op én ad gangen; fejler en af dem, fortsættes der med resten. */
+  async function add(files: File[], passengerName: string, ownerUid: string): Promise<void> {
+    setUploading(true)
+    setError(null)
+    const failed: string[] = []
+    for (const file of files) {
+      if (closed.current) return
+      if (!(await addOne(file, passengerName, ownerUid))) failed.push(file.name)
+    }
+    if (failed.length > 0) {
+      setError(
+        files.length === 1
+          ? { key: 'segments.ticketNotSaved' }
+          : { key: 'segments.filesNotSaved', params: { names: failed.join(', ') } },
+      )
+    }
+    setUploading(false)
   }
 
   async function remove(ticket: BoardingPassImage): Promise<void> {

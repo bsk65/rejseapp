@@ -34,8 +34,8 @@ export function BoardingPassButtons({
 }: {
   passes: BoardingPassImage[] | undefined
   onRemove?: (pass: BoardingPassImage) => Promise<void>
-  /** Teksten på en uploadet fil i stedet for "Vis billet · {name}" (f.eks. tilladelser). */
-  ticketLabel?: (name: string) => string
+  /** Teksten på en uploadet fil i stedet for "Vis billet · {name}" (f.eks. filnavnet på dokumenter). */
+  ticketLabel?: (name: string, pass: BoardingPassImage) => string
 }) {
   const { t } = useT()
   const [showing, setShowing] = useState<BoardingPassImage | null>(null)
@@ -49,7 +49,7 @@ export function BoardingPassButtons({
         const name = formatPassengerName(pass.passengerName)
         const isTicket = pass.kind === 'billet'
         const label = isTicket
-          ? (ticketLabel?.(name) ?? t('segments.showTicket', { name }))
+          ? (ticketLabel?.(name, pass) ?? t('segments.showTicket', { name }))
           : t('segments.showPass', { name })
         return (
           <div key={pass.storagePath} className={styles.row}>
@@ -77,7 +77,7 @@ export function BoardingPassButtons({
                   onClick={() => setConfirming(pass.storagePath)}
                   aria-label={
                     isTicket
-                      ? t('segments.removeTicketLabel', { name })
+                      ? t('segments.removeTicketLabel', { name: pass.fileName ?? name })
                       : t('segments.removePassLabel', { name })
                   }
                 >
