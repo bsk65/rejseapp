@@ -69,6 +69,8 @@ export function itemsForNext(
 ): TimelineItem[] {
   if (isGuest) return items
   const own = items.filter((item) => item.kind !== 'ticket' || isTravelling(item.ticket, uid))
-  const travelsOnAny = items.some((item) => item.kind === 'ticket' && isTravelling(item.ticket, uid))
+  const travelsOnAny = items.some(
+    (item) => item.kind === 'ticket' && isTravelling(item.ticket, uid),
+  )
   return travelsOnAny ? own : items
 }

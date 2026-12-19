@@ -141,7 +141,7 @@ export function SegmentDetailForm({
   }
 
   // Flyvetiden ud fra flyopslagets tidszoner — opdateres, hvis tiderne rettes.
-  const flightDuration = describeFlightDuration(details, t)
+  const flightDuration = describeFlightDuration({ ...details, mode: segment.mode }, t)
 
   const travelerCount = (details.travelerUids ?? travelersOf(segment)).length
   // Flere rejsende: man skal tage stilling til, om prisen er samlet eller pr. person.

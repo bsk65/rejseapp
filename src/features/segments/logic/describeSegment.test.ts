@@ -41,7 +41,7 @@ describe('describeSegment', () => {
       ),
     ).toEqual({
       title: 'Air France AF1265',
-      detail: 'Billund → Paris CDG · afgang 17:10 · ankomst 19:00',
+      detail: 'Billund → Paris CDG · afgang 17:10 · ankomst 19:00 · flyvetid 1 t 50 min',
     })
   })
 

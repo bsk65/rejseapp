@@ -61,6 +61,7 @@ describe('describeFlightDuration', () => {
     expect(
       describeFlightDuration(
         {
+          mode: 'fly',
           departureTime: '2026-10-03T07:40',
           departureUtcOffset: '+02:00',
           arrivalTime: '2026-10-03T10:05',
@@ -69,5 +70,44 @@ describe('describeFlightDuration', () => {
         da,
       ),
     ).toBe('flyvetid 2 t 25 min')
+  })
+})
+
+describe('flight time without the flight lookup', () => {
+  const cph = { name: 'Copenhagen (CPH)', placeId: 'iata:CPH', lat: 55.618, lng: 12.656 }
+  const ist = { name: 'İstanbul Havalimanı', placeId: 'osm:1', lat: 41.275, lng: 28.752 }
+
+  it('finds the time zones from the airports’ coordinates', () => {
+    // København 18:05 (+01:00) → Istanbul 23:25 (+03:00) = 3 t 20 min.
+    expect(
+      flightDurationMinutes({
+        departureTime: '2026-12-27T18:05',
+        departurePlace: cph,
+        arrivalTime: '2026-12-27T23:25',
+        arrivalPlace: ist,
+      }),
+    ).toBe(200)
+  })
+
+  it('mixes a looked-up time zone with one from the coordinates', () => {
+    expect(
+      flightDurationMinutes({
+        departureTime: '2026-12-27T18:05',
+        departureUtcOffset: '+01:00',
+        arrivalTime: '2026-12-27T23:25',
+        arrivalPlace: ist,
+      }),
+    ).toBe(200)
+  })
+
+  it('only says "flyvetid" for flights', () => {
+    const trip = {
+      departureTime: '2026-12-27T18:05',
+      departurePlace: cph,
+      arrivalTime: '2026-12-27T23:25',
+      arrivalPlace: ist,
+    }
+    expect(describeFlightDuration({ ...trip, mode: 'fly' }, da)).toBe('flyvetid 3 t 20 min')
+    expect(describeFlightDuration({ ...trip, mode: 'tog' }, da)).toBeUndefined()
   })
 })
