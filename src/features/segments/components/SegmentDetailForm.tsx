@@ -94,7 +94,7 @@ export function SegmentDetailForm({
   const showsCarrier = segment.mode !== 'bil' && segment.mode !== 'gang'
   const showsTerminal = segment.mode === 'fly'
   const showsSeat = segment.mode === 'tog' || segment.mode === 'fly'
-  // Fly får et scannet boardingkort; tog, bus og færge en billet (PDF eller billede).
+  // Fly får et scannet boardingkort (og kan få en billet, se nedenfor); tog, bus og færge en billet.
   const showsTicketUpload =
     segment.mode === 'fly' ||
     segment.mode === 'tog' ||
@@ -175,6 +175,15 @@ export function SegmentDetailForm({
           uploading={uploading}
           error={uploadError}
           onFiles={([file]) => handleTicketFile(file)}
+        />
+      )}
+      {/* Fly kan også have en almindelig billet (PDF eller billede) ved siden af boardingkortet. */}
+      {segment.mode === 'fly' && (
+        <TicketUpload
+          kind="billet"
+          uploading={uploading}
+          error={null}
+          onFiles={([file]) => addTicket(file, nameOf(selfUid), selfUid)}
         />
       )}
 
