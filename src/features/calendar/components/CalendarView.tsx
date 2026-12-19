@@ -8,6 +8,7 @@ import { ReservationForm } from '../../reservations/components/ReservationForm'
 import { reservationKindIcon } from '../../reservations/types'
 import { SegmentDetailForm } from '../../segments/components/SegmentDetailForm'
 import { TransportModeIcon } from '../../segments/components/TransportModeIcon'
+import { describeFlightDuration } from '../../segments/logic/flightDuration'
 import { useTripSegments } from '../../segments/hooks/useTripSegments'
 import { transportModeLabel } from '../../segments/types'
 import { BedIcon } from '../../stays/components/BedIcon'
@@ -95,7 +96,12 @@ export function CalendarView({
   const page = (step: number) =>
     setStart(Math.min(Math.max(0, first + step * daysShown), Math.max(0, days.length - daysShown)))
 
-  function label(source: CalendarSource): { icon: ReactNode; title: string; detail?: string } {
+  function label(source: CalendarSource): {
+    icon: ReactNode
+    title: string
+    detail?: string
+    duration?: string
+  } {
     if (source.kind === 'reservation') {
       const { reservation } = source
       return { icon: reservationKindIcon[reservation.kind], title: reservation.name }
@@ -110,6 +116,8 @@ export function CalendarView({
       icon: <TransportModeIcon mode={segment.mode} />,
       title,
       detail: from || to ? `${from ?? '?'} → ${to ?? '?'}` : undefined,
+      // Flyvetiden kendes kun med flyopslagets tidszoner — ellers vises intet.
+      duration: describeFlightDuration(segment, t),
     }
   }
 
@@ -264,7 +272,7 @@ export function CalendarView({
             data-day-color={dayColorIndex(day.dayNumber)}
           >
             {(calendarDays.get(day.date)?.timed ?? []).map((event) => {
-              const { icon, title, detail } = label(event.source)
+              const { icon, title, detail, duration } = label(event.source)
               const itemKey =
                 event.source.kind === 'segment'
                   ? `segment:${event.source.entry.segment.id}`
@@ -293,6 +301,9 @@ export function CalendarView({
                   </span>
                   <span className={styles.eventTitle}>{title}</span>
                   {detail && <span className={styles.eventDetail}>{detail}</span>}
+                  {duration && !event.continued && (
+                    <span className={styles.eventDetail}>{duration}</span>
+                  )}
                 </button>
               )
             })}

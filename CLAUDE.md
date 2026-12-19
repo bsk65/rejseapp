@@ -189,7 +189,7 @@ Ordnet liste (f.eks. Rom → Malaga), kun til visning: linjen i oversigten og p�
 
 - Dage-fanen har en knap **Liste | Kalender** (`?visning=kalender` i URL'en). Kalenderen er en tidsplan: dagene som kolonner, klokkeslæt nedad, overnatninger som bjælker øverst (fra midt på indtjekningsdagen til midt på udtjekningsdagen, så skiftedagen viser begge).
 - **−/+** viser færre/flere dage ad gangen (1, 3 eller 7; færre dage = større timer), **‹ ›** bladrer. Starter på dags dato, hvis rejsen er i gang.
-- Ren logik i `logic/calendarLayout.ts` (testet): `buildCalendarDays` (transport + reservationer pr. dato, natfly delt over midnat, overlap side om side), `visibleHours` (07–22, udvidet til alt på rejsen), `stayBars`. Fly fylder deres rigtige flyvetid, når tidszonerne kendes; reservationer (kun starttid) fylder 1 time. Ting uden klokkeslæt står i rækken "Uden tid".
+- Ren logik i `logic/calendarLayout.ts` (testet): `buildCalendarDays` (transport + reservationer pr. dato, natfly delt over midnat, overlap side om side), `visibleHours` (07–22, udvidet til alt på rejsen), `stayBars`. Fly fylder deres rigtige flyvetid, når tidszonerne kendes, og viser den også som tekst ("flyvetid 2 t 5 min", ikke på fortsættelsen efter midnat); reservationer (kun starttid) fylder 1 time. Ting uden klokkeslæt står i rækken "Uden tid".
 - Tryk på et punkt åbner dets formular (samme som i Billetter & tider) under kalenderen; tryk på en dags overskrift skifter til listen med dagen foldet ud.
 
 ### Overnatninger (`features/stays`)
