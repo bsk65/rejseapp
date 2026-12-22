@@ -39,5 +39,8 @@ function gapDetail(gap: Gap, t: Translate): string {
 /** "Raja Ampat Dive Lodge (adresse mangler)" — så man ved, at en adresse kan fjerne hullet. */
 function placeName(spot: GapPlace | undefined, t: Translate): string {
   if (!spot) return '?'
-  return spot.place ? spot.name : t('checklist.noAddress', { name: spot.name })
+  if (spot.place) return spot.name
+  return t(spot.addressText ? 'checklist.addressNotOnMap' : 'checklist.noAddress', {
+    name: spot.name,
+  })
 }

@@ -12,6 +12,7 @@ import { withoutGuests } from '../../segments/logic/travelers'
 import { TextField } from '../../../shared/ui/TextField'
 import type { Place } from '../../../shared/types/place'
 import { useSaveStay } from '../hooks/useSaveStay'
+import { addressToSave } from '../logic/stayAddress'
 import { validateStayDates } from '../logic/stayDates'
 import type { Stay, StayDetails } from '../types'
 import { StayConfirmationPaste } from './StayConfirmationPaste'
@@ -24,6 +25,7 @@ function detailsOf(stay: Stay): StayDetails {
   return {
     name: stay.name,
     place: stay.place,
+    addressText: stay.addressText,
     checkInDate: stay.checkInDate,
     checkInTime: stay.checkInTime,
     checkOutDate: stay.checkOutDate,
@@ -111,7 +113,8 @@ export function StayForm({
   }
 
   async function handleSave() {
-    const name = details.name.trim() || details.place?.name || ''
+    const address = addressToSave(details)
+    const name = details.name.trim() || address.place?.name || address.addressText || ''
     const dateError = validateStayDates(details.checkInDate, details.checkOutDate)
     if (!name) return setValidationError('stays.errorName')
     if (dateError) return setValidationError(dateError)
@@ -123,10 +126,10 @@ export function StayForm({
     const price = await priceForSave(details.price, stay?.price)
     setConverting(false)
     const priceFor = price && travelers.length > 1 ? details.priceFor : undefined
-    const toSave = { ...details, name, price, priceFor }
+    const toSave = { ...details, ...address, name, price, priceFor }
     const saved = stay ? await update(stay.id, toSave) : await create(userUid, memberUids, toSave)
     if (!saved) return
-    if (!stay && setAsDayTo && useAsDayTo && details.place) await setAsDayTo(details.place)
+    if (!stay && setAsDayTo && useAsDayTo && address.place) await setAsDayTo(address.place)
     onClose()
   }
 
@@ -167,8 +170,12 @@ export function StayForm({
         label={t('stays.address')}
         place={details.place}
         onSelect={(place) => set('place', place)}
+        freeText={{
+          value: details.addressText ?? '',
+          onChange: (text) => set('addressText', text || undefined),
+        }}
       />
-      {!stay && setAsDayTo && details.place && (
+      {!stay && setAsDayTo && addressToSave(details).place && (
         <label className={styles.checkRow}>
           <input
             type="checkbox"

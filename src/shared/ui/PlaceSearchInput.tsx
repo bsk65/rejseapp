@@ -6,15 +6,24 @@ import { useT } from '../i18n/useT'
 import { TextField } from './TextField'
 import styles from './PlaceSearchInput.module.css'
 
+/** Den skrevne tekst ejes af formularen, så den kan gemmes uden et fundet sted. */
+export type FreeText = { value: string; onChange: (text: string) => void }
+
 export function PlaceSearchInput({
   label,
   onSelect,
+  freeText,
 }: {
   label?: string
+  freeText?: FreeText
   onSelect: (place: Place) => void
 }) {
   const { t } = useT()
-  const [query, setQuery] = useState('')
+  const [ownQuery, setOwnQuery] = useState('')
+  const query = freeText ? freeText.value : ownQuery
+  const setQuery = freeText ? freeText.onChange : setOwnQuery
+  /** Den tekst, `results` hører til — så "ikke fundet" aldrig vises for tidligt. */
+  const [searchedQuery, setSearchedQuery] = useState<string | null>(null)
   const [results, setResults] = useState<Place[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -32,6 +41,7 @@ export function PlaceSearchInput({
       setError(null)
       try {
         setResults(await searchPlaces(debouncedQuery, controller.signal))
+        setSearchedQuery(debouncedQuery)
       } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') return
         setError(t('common.placeSearchError'))
@@ -50,6 +60,8 @@ export function PlaceSearchInput({
     setResults([])
   }
 
+  const searchDone = !queryTooShort && !loading && !error && searchedQuery === query
+
   return (
     <div className={styles.wrapper}>
       <TextField
@@ -60,6 +72,14 @@ export function PlaceSearchInput({
       />
       {!queryTooShort && loading && <p className={styles.hint}>{t('common.searching')}</p>}
       {!queryTooShort && error && <p className={styles.error}>{error}</p>}
+      {freeText && !queryTooShort && error && (
+        <p className={styles.hint}>{t('common.placeSearchErrorKept')}</p>
+      )}
+      {freeText && searchDone && (
+        <p className={styles.hint}>
+          {results.length > 0 ? t('common.placeNotChosen') : t('common.placeNotFoundKept')}
+        </p>
+      )}
       {!queryTooShort && results.length > 0 && (
         <ul className={styles.results}>
           {results.map((place) => (

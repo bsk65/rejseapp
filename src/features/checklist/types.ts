@@ -19,9 +19,10 @@ export type TravelGapReason = 'udrejse' | 'hjemrejse' | 'mellem'
 
 /**
  * Et sted på ruten. En overnatning uden adresse har intet `place` — så kendes
- * kun navnet, og den regnes for langt fra alle andre steder.
+ * kun navnet (og evt. en adresse, der ikke er på kortet), og den regnes for langt
+ * fra alle andre steder.
  */
-export type GapPlace = { key: string; name: string; place?: Place }
+export type GapPlace = { key: string; name: string; place?: Place; addressText?: string }
 
 /** Ét hul for én person, før hullerne for alle rejsende lægges sammen. */
 export type PersonGap = {

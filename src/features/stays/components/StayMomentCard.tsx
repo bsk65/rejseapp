@@ -45,6 +45,12 @@ export function StayMomentCard({
       <p className={styles.name}>
         {stay.name}
         {stay.place?.area && <span className={styles.muted}> · {stay.place.area}</span>}
+        {stay.addressText && (
+          <span className={styles.muted}>
+            {' · '}
+            {t('stays.addressNotOnMap', { address: stay.addressText })}
+          </span>
+        )}
       </p>
 
       <p className={styles.meta}>

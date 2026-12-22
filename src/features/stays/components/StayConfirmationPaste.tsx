@@ -24,7 +24,8 @@ type FillResult = { found: TextKey[]; missingAddress?: string } | 'nothing'
 
 /**
  * "Indsæt bekræftelse": teksten fra en Booking-, Airbnb- eller hotelmail
- * udfylder formularens felter. Adressen slås op som sted (første resultat).
+ * udfylder formularens felter. Adressen slås op som sted (første resultat) —
+ * findes den ikke, sættes den ind i adressefeltet som tekst.
  */
 export function StayConfirmationPaste({
   referenceDate,
@@ -56,7 +57,7 @@ export function StayConfirmationPaste({
     if (address) place = (await searchPlaces(address).catch(() => []))[0]
     setBusy(false)
 
-    onFill({ ...parsed, ...(place ? { place } : {}) })
+    onFill({ ...parsed, ...(address ? { place, addressText: place ? undefined : address } : {}) })
     setText('')
     setResult({ found, missingAddress: address && !place ? address : undefined })
   }

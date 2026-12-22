@@ -19,7 +19,7 @@ function spotOf(place: Place | undefined): GapPlace | undefined {
 function stayAsSpot(stay: Stay): GapPlace {
   return stay.place
     ? { key: stay.place.placeId, name: stay.name, place: stay.place }
-    : { key: `stay:${stay.id}`, name: stay.name }
+    : { key: `stay:${stay.id}`, name: stay.name, addressText: stay.addressText }
 }
 
 /**

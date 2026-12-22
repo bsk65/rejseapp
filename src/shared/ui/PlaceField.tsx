@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Place } from '../types/place'
 import { placeLabel } from '../utils/placeLabel'
-import { PlaceSearchInput } from './PlaceSearchInput'
+import { PlaceSearchInput, type FreeText } from './PlaceSearchInput'
 import styles from './PlaceField.module.css'
 
 export function PlaceField({
@@ -10,6 +10,7 @@ export function PlaceField({
   onSelect,
   onClear,
   clearLabel,
+  freeText,
 }: {
   label: string
   place: Place | undefined
@@ -18,6 +19,8 @@ export function PlaceField({
   onClear?: () => void
   /** Skærmlæser-tekst for krydset, f.eks. "Fjern Til". */
   clearLabel?: string
+  /** Sat = teksten beholdes, også når stedet ikke kan findes. */
+  freeText?: FreeText
 }) {
   const [editing, setEditing] = useState(false)
 
@@ -47,6 +50,7 @@ export function PlaceField({
   return (
     <PlaceSearchInput
       label={label}
+      freeText={freeText}
       onSelect={(selected) => {
         onSelect(selected)
         setEditing(false)

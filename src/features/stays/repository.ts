@@ -28,6 +28,7 @@ function toStay(docSnap: QueryDocumentSnapshot<DocumentData>): Stay {
     id: docSnap.id,
     name: data.name ?? '',
     place: data.place ?? undefined,
+    addressText: data.addressText ?? undefined,
     checkInDate: data.checkInDate,
     checkInTime: data.checkInTime ?? undefined,
     checkOutDate: data.checkOutDate,

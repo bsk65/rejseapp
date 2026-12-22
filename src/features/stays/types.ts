@@ -7,6 +7,8 @@ export type Stay = {
   name: string
   /** Adressen, søgt op som andre steder — bruges til kortet. */
   place?: Place
+  /** Adressen som skrevet, når den ikke blev fundet/valgt som sted — så er `place` tom. */
+  addressText?: string
   /** YYYY-MM-DD */
   checkInDate: string
   /** HH:mm — tidligst indtjekning */
