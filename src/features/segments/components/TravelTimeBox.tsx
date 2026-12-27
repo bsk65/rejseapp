@@ -1,40 +1,44 @@
 import { useT } from '../../../shared/i18n/useT'
+import { formatDayDate } from '../../../shared/utils/date'
 import { formatDuration } from '../logic/flightDuration'
-import type { Ticket } from '../logic/tickets'
-import { ticketsForTravelTime, totalTravelTime } from '../logic/travelTime'
-import { transportModeLabel } from '../types'
+import type { TicketEntry } from '../logic/tickets'
+import { buildJourneys, entriesForTravelTime } from '../logic/travelTime'
 import styles from './TravelTimeBox.module.css'
 
-/** Samlet rejsetid øverst i "Billetter & tider" — uafhængig af de valgte filtre. */
+/**
+ * Samlet rejsetid øverst i "Billetter & tider": fra første afgang til sidste ankomst,
+ * én linje pr. rejse (typisk ud og hjem). Uafhængig af de valgte filtre.
+ */
 export function TravelTimeBox({
-  tickets,
+  entries,
   userUid,
   isGuest,
   shared,
 }: {
-  tickets: Ticket[]
+  entries: TicketEntry[]
   userUid: string
   isGuest: boolean
   shared: boolean
 }) {
-  const { t } = useT()
-  if (tickets.length === 0) return null
-  const counted = ticketsForTravelTime(tickets, userUid, isGuest)
-  const { minutes, byMode, unknown } = totalTravelTime(counted.tickets)
+  const { t, locale } = useT()
+  const counted = entriesForTravelTime(entries, userUid, isGuest)
+  const { journeys, unknown } = buildJourneys(counted.entries)
 
   return (
     <section className={styles.box}>
       <p className={styles.label}>
         {shared && counted.own ? t('segments.travelTimeOwn') : t('segments.travelTimeTotal')}
       </p>
-      <p className={styles.total}>{minutes > 0 ? formatDuration(minutes, t) : '–'}</p>
-      {byMode.length > 1 && (
-        <p className={styles.detail}>
-          {byMode
-            .map((part) => `${t(transportModeLabel[part.mode])} ${formatDuration(part.minutes, t)}`)
-            .join(' · ')}
-        </p>
-      )}
+      {journeys.length === 0 && <p className={styles.total}>–</p>}
+      {journeys.map((journey) => (
+        <div key={`${journey.date}:${journey.from?.placeId}:${journey.to?.placeId}`}>
+          <p className={styles.total}>{formatDuration(journey.minutes, t)}</p>
+          <p className={styles.detail}>
+            {journey.from?.name ?? t('segments.fromUnknown')} →{' '}
+            {journey.to?.name ?? t('segments.toUnknown')} · {formatDayDate(journey.date, locale)}
+          </p>
+        </div>
+      ))}
       {unknown > 0 && (
         <p className={styles.detail}>{t('segments.travelTimeUnknown', { n: unknown })}</p>
       )}

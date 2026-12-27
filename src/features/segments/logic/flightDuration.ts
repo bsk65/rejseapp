@@ -12,17 +12,27 @@ type DurationInput = Pick<
   | 'arrivalPlace'
 >
 
-/**
- * Rejsetiden i minutter. De lokale tider alene giver ikke tidszonerne, så hver ende
- * bruger flyopslagets UTC-forskel, og ellers tidszonen ud fra stedets koordinater.
- */
-export function flightDurationMinutes(segment: DurationInput): number | undefined {
+/** UTC-forskel i hver ende: flyopslagets, og ellers tidszonen ud fra stedets koordinater. */
+export function segmentUtcOffsets(segment: DurationInput): {
+  departure?: string
+  arrival?: string
+} {
   const { departureTime, arrivalTime, departurePlace, arrivalPlace } = segment
+  return {
+    departure:
+      segment.departureUtcOffset ??
+      (departurePlace && departureTime ? placeUtcOffset(departurePlace, departureTime) : undefined),
+    arrival:
+      segment.arrivalUtcOffset ??
+      (arrivalPlace && arrivalTime ? placeUtcOffset(arrivalPlace, arrivalTime) : undefined),
+  }
+}
+
+/** Rejsetiden i minutter — kendes kun med tidszonen i begge ender. */
+export function flightDurationMinutes(segment: DurationInput): number | undefined {
+  const { departureTime, arrivalTime } = segment
   if (!departureTime || !arrivalTime) return undefined
-  const departureOffset =
-    segment.departureUtcOffset ?? (departurePlace && placeUtcOffset(departurePlace, departureTime))
-  const arrivalOffset =
-    segment.arrivalUtcOffset ?? (arrivalPlace && placeUtcOffset(arrivalPlace, arrivalTime))
+  const { departure: departureOffset, arrival: arrivalOffset } = segmentUtcOffsets(segment)
   if (!departureOffset || !arrivalOffset) return undefined
   const departs = Date.parse(`${departureTime}${departureOffset}`)
   const arrives = Date.parse(`${arrivalTime}${arrivalOffset}`)
