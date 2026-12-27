@@ -37,7 +37,10 @@ export type Segment = {
    */
   departureUtcOffset?: string
   arrivalUtcOffset?: string
+  /** Ældre felt: ét fælles sæde. Nye sæder ligger i `seats` — læs altid med seatsOf. */
   seat?: string
+  /** Sæde pr. rejsende (uid → "14A"). */
+  seats?: Record<string, string>
   bookingRef?: string
   freeText?: string
   /** Hvad billetten kostede (i alt). */

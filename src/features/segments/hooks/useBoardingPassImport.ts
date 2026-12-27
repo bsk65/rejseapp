@@ -12,7 +12,8 @@ import { parseBoardingPass } from '../logic/parseBoardingPass'
 import { planBoardingPass, type PlannedLeg } from '../logic/planBoardingPass'
 import type { TicketEntry } from '../logic/tickets'
 import { withBoardingPass } from '../logic/boardingPassImages'
-import { matchPassenger } from '../logic/matchPassenger'
+import { passengerOf } from '../logic/matchPassenger'
+import { seatsOf } from '../logic/seats'
 import { travelersOf } from '../logic/travelers'
 import {
   createSegment,
@@ -65,7 +66,7 @@ export function useBoardingPassImport({
   userUid: string
   memberUids: string[]
 }) {
-  const { nameOf } = usePeople()
+  const { nameOf, guestUids } = usePeople()
   const [pending, setPending] = useState(false)
   const [messages, setMessages] = useState<Message[]>([])
   const [error, setError] = useState<Message | null>(null)
@@ -80,11 +81,9 @@ export function useBoardingPassImport({
       const plans = planBoardingPass(pass, days, entries, reference)
       // Hvilken rejsefælles boardingkort er det? Navnet i stregkoden sammenholdes med
       // rejsefællernes navne — ellers er det den, der scanner.
-      const passengerUid =
-        matchPassenger(
-          pass.passengerName,
-          memberUids.map((uid) => ({ uid, name: nameOf(uid) })),
-        ) ?? userUid
+      const people = memberUids
+        .filter((uid) => !guestUids.includes(uid))
+        .map((uid) => ({ uid, name: nameOf(uid) }))
       const results: Message[] = []
       const locale = localeFor(getLang())
 
@@ -111,16 +110,31 @@ export function useBoardingPassImport({
           continue
         }
         const existing = entries.find((e) => e.segment.id === plan.existingSegmentId)
+        const passengerUid = passengerOf(
+          pass.passengerName,
+          people,
+          userUid,
+          existing?.segment.boardingPasses,
+        )
         const looked = await tryLookup(plan)
         const details: Partial<SegmentDetails> = {
           ...onlyMissing(looked, existing),
           ...(existing?.segment.number ? {} : { number: plan.flightNumber }),
           bookingRef: plan.leg.bookingRef,
-          seat: plan.leg.seat,
+          // Hver rejsende har sit eget sæde — rejsefællers bevares.
+          ...(seat && passengerUid
+            ? {
+                seat: undefined,
+                seats: {
+                  ...(existing ? seatsOf(existing.segment, people).byUid : {}),
+                  [passengerUid]: seat,
+                },
+              }
+            : {}),
           status: 'bekræftet',
           travelerUids: existing
-            ? [...new Set([...travelersOf(existing.segment), passengerUid])]
-            : [passengerUid],
+            ? [...new Set([...travelersOf(existing.segment), passengerUid ?? userUid])]
+            : [passengerUid ?? userUid],
           ...(image
             ? { boardingPasses: withBoardingPass(existing?.segment.boardingPasses, image) }
             : {}),

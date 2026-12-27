@@ -13,11 +13,13 @@ import { useDeleteSegment } from '../hooks/useDeleteSegment'
 import { useBoardingPasses } from '../hooks/useBoardingPasses'
 import { BoardingPassButtons } from './BoardingPassButtons'
 import { FlightLookupButton } from './FlightLookupButton'
+import { SeatFields } from './SeatFields'
 import { PriceCoversPicker } from './PriceCoversPicker'
 import { TicketUpload } from './TicketUpload'
 import { TravelersPicker } from './TravelersPicker'
 import { dateOutsideTrip, dayIdForDeparture, withDate } from '../logic/segmentDay'
 import { formatDayDate } from '../../../shared/utils/date'
+import { seatsForSave, seatsOf } from '../logic/seats'
 import { travelersOf, withoutGuests } from '../logic/travelers'
 import { useUpdateSegment } from '../hooks/useUpdateSegment'
 import { withAirlineCode } from '../logic/airlineCodes'
@@ -52,6 +54,10 @@ export function SegmentDetailForm({
   const { t, locale } = useT()
   const modeName = t(transportModeLabel[segment.mode])
   const { selfUid, guestUids, nameOf } = usePeople()
+  const people = segment.memberUids
+    .filter((uid) => !guestUids.includes(uid))
+    .map((uid) => ({ uid, name: nameOf(uid) }))
+  const [savedSeats] = useState(() => seatsOf(segment, people))
   const [details, setDetails] = useState<SegmentDetails>({
     status: segment.status,
     carrier: segment.carrier,
@@ -63,7 +69,8 @@ export function SegmentDetailForm({
     arrivalTime: segment.arrivalTime,
     departureUtcOffset: segment.departureUtcOffset,
     arrivalUtcOffset: segment.arrivalUtcOffset,
-    seat: segment.seat,
+    seat: savedSeats.unassigned,
+    seats: savedSeats.byUid,
     bookingRef: segment.bookingRef,
     freeText: segment.freeText,
     price: segment.price,
@@ -112,7 +119,8 @@ export function SegmentDetailForm({
     const saved = await scanBoardingPass(file, {
       flightNumber: withAirlineCode(details.number, details.carrier),
       travelers: details.travelerUids ?? travelersOf(segment),
-      people: segment.memberUids.map((uid) => ({ uid, name: nameOf(uid) })),
+      seats: details.seats,
+      people,
       selfUid,
     })
     if (saved) setDetails((prev) => ({ ...prev, ...saved }))
@@ -143,7 +151,8 @@ export function SegmentDetailForm({
   // Flyvetiden ud fra flyopslagets tidszoner — opdateres, hvis tiderne rettes.
   const flightDuration = describeFlightDuration({ ...details, mode: segment.mode }, t)
 
-  const travelerCount = (details.travelerUids ?? travelersOf(segment)).length
+  const travelers = details.travelerUids ?? travelersOf(segment)
+  const travelerCount = travelers.length
   // Flere rejsende: man skal tage stilling til, om prisen er samlet eller pr. person.
   const asksPriceFor = !!details.price && travelerCount > 1
 
@@ -156,7 +165,8 @@ export function SegmentDetailForm({
     // Uden pris dækker segmentet heller ikke andre.
     const priceCovers = price && details.priceCovers?.length ? details.priceCovers : undefined
     const priceFor = price && travelerCount > 1 ? details.priceFor : undefined
-    const patch = { ...details, number, price, priceCovers, priceFor }
+    const seats = seatsForSave(details.seats, travelers)
+    const patch = { ...details, number, price, priceCovers, priceFor, seats }
     // Er afgangsdatoen ændret til en anden af rejsens dage, flyttes segmentet dertil.
     const targetDayId = dayIdForDeparture(details.departureTime, days, dayId)
     if (targetDayId === dayId) await saveSegment(tripId, dayId, segment.id, patch)
@@ -253,10 +263,13 @@ export function SegmentDetailForm({
       {arrivalOutside && dateWarning('arrivalTime', arrivalSuggestion)}
       {flightDuration && <p className={styles.duration}>{flightDuration}</p>}
       {showsSeat && (
-        <TextField
+        <SeatFields
           label={segment.mode === 'fly' ? t('segments.seatFly') : t('segments.seatTrain')}
-          value={details.seat ?? ''}
-          onChange={(e) => set('seat', e.target.value || undefined)}
+          travelers={travelers}
+          seats={details.seats ?? {}}
+          unassigned={details.seat}
+          onChange={(seats) => set('seats', seats)}
+          onUnassignedChange={(seat) => set('seat', seat)}
         />
       )}
 

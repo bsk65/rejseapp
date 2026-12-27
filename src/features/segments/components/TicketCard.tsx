@@ -2,21 +2,46 @@ import { useT } from '../../../shared/i18n/useT'
 import { clockTime, formatDayDate } from '../../../shared/utils/date'
 import { dayColorIndex } from '../../../shared/utils/dayColors'
 import { describeFlightDuration } from '../logic/flightDuration'
+import { usePeople } from '../../friends/hooks/usePeople'
+import { seatsLabel, seatsOf } from '../logic/seats'
+import { travelersOf } from '../logic/travelers'
 import type { Ticket } from '../logic/tickets'
 import { transportModeLabel } from '../types'
 import { TransportModeIcon } from './TransportModeIcon'
 import { TravelersTag } from './TravelersTag'
 import styles from './TicketCard.module.css'
 
-export function TicketCard({ ticket, onSelect }: { ticket: Ticket; onSelect: () => void }) {
+export function TicketCard({
+  ticket,
+  seatsFor,
+  onSelect,
+}: {
+  ticket: Ticket
+  /** Vis kun denne persons sæde ("Kun mine") — ellers alles med navn. */
+  seatsFor?: string
+  onSelect: () => void
+}) {
   const { t, locale } = useT()
+  const { memberUids, guestUids, selfUid, nameOf } = usePeople()
   const { segment } = ticket
+  const travelers = travelersOf(segment)
+    .filter((uid) => !guestUids.includes(uid))
+    .sort((a, b) => Number(b === selfUid) - Number(a === selfUid))
+  const seats = seatsLabel(
+    seatsOf(
+      segment,
+      memberUids.map((uid) => ({ uid, name: nameOf(uid) })),
+    ),
+    travelers,
+    (uid) => (uid === selfUid ? t('people.you') : nameOf(uid)),
+    seatsFor,
+  )
   const title = [segment.carrier, segment.number].filter(Boolean).join(' ')
   const arrival = clockTime(segment.arrivalTime)
   const duration = describeFlightDuration(segment, t)
   const extras = [
     segment.terminal && t('segments.terminalN', { terminal: segment.terminal }),
-    segment.seat && t('segments.seatN', { seat: segment.seat }),
+    seats && t('segments.seatN', { seat: seats }),
   ].filter(Boolean)
 
   return (

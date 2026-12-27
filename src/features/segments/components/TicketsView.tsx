@@ -82,7 +82,11 @@ export function TicketsView({
       const { ticket } = item
       return (
         <div className={styles.ticketWithPasses}>
-          <TicketCard ticket={ticket} onSelect={() => setEditingKey(item.key)} />
+          <TicketCard
+            ticket={ticket}
+            seatsFor={onlyMine ? userUid : undefined}
+            onSelect={() => setEditingKey(item.key)}
+          />
           {/* Åben formular viser selv boardingkortene (med Fjern) — ellers stod de der to gange. */}
           {!editing && <BoardingPassButtons passes={ticket.segment.boardingPasses} />}
           {editing && (

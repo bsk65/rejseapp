@@ -3,7 +3,7 @@ import { errorMessage, type Message } from '../../../shared/i18n/message'
 import { readBarcodeFromImage } from '../barcode'
 import { withBoardingPass } from '../logic/boardingPassImages'
 import { legForFlight } from '../logic/legForFlight'
-import { matchPassenger } from '../logic/matchPassenger'
+import { passengerOf } from '../logic/matchPassenger'
 import { parseBoardingPass } from '../logic/parseBoardingPass'
 import {
   deleteStorageFile,
@@ -66,11 +66,13 @@ export function useBoardingPasses(tripId: string, dayId: string, segment: Segmen
     {
       flightNumber,
       travelers,
+      seats,
       people,
       selfUid,
     }: {
       flightNumber: string | undefined
       travelers: string[]
+      seats: Record<string, string> | undefined
       people: { uid: string; name: string }[]
       selfUid: string
     },
@@ -80,7 +82,7 @@ export function useBoardingPasses(tripId: string, dayId: string, segment: Segmen
     try {
       const pass = parseBoardingPass(await readBarcodeFromImage(file))
       const leg = legForFlight(pass, flightNumber)
-      const passengerUid = matchPassenger(pass.passengerName, people) ?? selfUid
+      const passengerUid = passengerOf(pass.passengerName, people, selfUid, passes)
       const storagePath = await uploadBoardingPassImage(tripId, selfUid, file)
       const next = withBoardingPass(passes, {
         storagePath,
@@ -89,10 +91,12 @@ export function useBoardingPasses(tripId: string, dayId: string, segment: Segmen
       })
       const patch: Partial<SegmentDetails> = {
         ...(flightNumber ? {} : { number: `${leg.carrier}${leg.flightNumber}` }),
-        ...(leg.seat ? { seat: leg.seat } : {}),
+        ...(leg.seat && passengerUid
+          ? { seat: undefined, seats: { ...seats, [passengerUid]: leg.seat } }
+          : {}),
         ...(leg.bookingRef ? { bookingRef: leg.bookingRef } : {}),
         status: 'bekræftet',
-        travelerUids: [...new Set([...travelers, passengerUid])],
+        travelerUids: [...new Set([...travelers, ...(passengerUid ? [passengerUid] : [])])],
       }
       await updateSegment(tripId, dayId, segment.id, { ...patch, boardingPasses: next })
       // Samme passager scannet igen: det gamle kort er erstattet i listen — slet filen.
