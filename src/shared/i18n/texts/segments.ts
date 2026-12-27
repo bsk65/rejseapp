@@ -67,6 +67,9 @@ export const segmentsTexts = defineTexts({
     ticketsEmpty:
       'Ingen fly, tog, busser, færger eller overnatninger endnu. Tilføj dem under de enkelte dage på fanen “Dage” — så samles de her i tidsorden.',
     next: 'Næste',
+    travelTimeTotal: 'Samlet rejsetid',
+    travelTimeOwn: 'Din samlede rejsetid',
+    travelTimeUnknown: 'Ikke talt med, fordi tiden ikke kendes: {n}',
     lookingUp: 'Slår op…',
     lookupButton: 'Hent flyoplysninger',
     lookupHint: 'Udfylder lufthavne, tider og terminal for {flight} {date}.',
@@ -179,6 +182,9 @@ export const segmentsTexts = defineTexts({
     ticketsEmpty:
       'No flights, trains, buses, ferries or stays yet. Add them under each day on the “Days” tab — they will be gathered here in order of time.',
     next: 'Next',
+    travelTimeTotal: 'Total travel time',
+    travelTimeOwn: 'Your total travel time',
+    travelTimeUnknown: 'Not included because the duration is unknown: {n}',
     lookingUp: 'Looking up…',
     lookupButton: 'Get flight details',
     lookupHint: 'Fills in airports, times and terminal for {flight} {date}.',

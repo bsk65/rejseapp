@@ -25,6 +25,7 @@ import { BoardingPassScan } from './BoardingPassScan'
 import { SegmentDetailForm } from './SegmentDetailForm'
 import { TicketCard } from './TicketCard'
 import { TicketFilters, type TicketFilter } from './TicketFilters'
+import { TravelTimeBox } from './TravelTimeBox'
 import styles from './TicketsView.module.css'
 
 export function TicketsView({
@@ -162,6 +163,12 @@ export function TicketsView({
 
   return (
     <div className={styles.view}>
+      <TravelTimeBox
+        tickets={allTickets}
+        userUid={userUid}
+        isGuest={guestUids.includes(userUid)}
+        shared={shared}
+      />
       {scan}
       {shared && (
         <div className={styles.filters}>
