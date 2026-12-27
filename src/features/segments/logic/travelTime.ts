@@ -143,11 +143,37 @@ export function buildJourneys(entries: TicketEntry[]): { journeys: Journey[]; un
   return { journeys, unknown: counted - known }
 }
 
+export type TravelGroup = {
+  /** Dem, der har præcis denne rejsetid. Tom = ingen af deltagerne står på en tur. */
+  uids: string[]
+  journeys: Journey[]
+  unknown: number
+}
+
 /**
- * Ens egne ture, så rejsefællers fly ikke blandes ind. Kigger man kun med, eller
- * står man ikke på nogen tur, er det hele rejsens (som "Næste").
+ * Rejsetiden pr. deltager, hvor dem med samme tider og steder er samlet i én gruppe.
+ * Ens egen gruppe står først. Deltagere uden ture er ikke med; står ingen på en tur,
+ * vises alle ture samlet.
  */
-export function entriesForTravelTime(entries: TicketEntry[], uid: string, isGuest: boolean) {
-  const own = isGuest ? [] : entries.filter((entry) => isTravelling(entry.segment, uid))
-  return own.length > 0 ? { entries: own, own: true } : { entries, own: false }
+export function travelTimeGroups(
+  entries: TicketEntry[],
+  travellerUids: string[],
+  selfUid: string,
+): TravelGroup[] {
+  const groups = new Map<string, TravelGroup>()
+  const ordered = [...travellerUids].sort((a, b) => Number(b === selfUid) - Number(a === selfUid))
+  for (const uid of ordered) {
+    const own = entries.filter((entry) => isTravelling(entry.segment, uid))
+    if (own.length === 0) continue
+    const result = buildJourneys(own)
+    if (result.journeys.length === 0 && result.unknown === 0) continue
+    const key = JSON.stringify([
+      result.unknown,
+      result.journeys.map((j) => [j.date, j.minutes, j.from?.name, j.to?.name]),
+    ])
+    const group = groups.get(key)
+    if (group) group.uids.push(uid)
+    else groups.set(key, { uids: [uid], ...result })
+  }
+  return groups.size > 0 ? [...groups.values()] : [{ uids: [], ...buildJourneys(entries) }]
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Place } from '../../../shared/types/place'
 import type { Segment, TransportMode } from '../types'
 import type { TicketEntry } from './tickets'
-import { buildJourneys, entriesForTravelTime } from './travelTime'
+import { buildJourneys, travelTimeGroups } from './travelTime'
 
 const place = (name: string, lat: number, lng: number): Place => ({ name, lat, lng, placeId: name })
 const odense = place('Odense', 55.4, 10.39)
@@ -91,17 +91,34 @@ describe('buildJourneys', () => {
   })
 })
 
-describe('entriesForTravelTime', () => {
-  const mine = leg('fly', undefined, undefined, undefined, undefined, { travelerUids: ['u'] })
-  const theirs = leg('fly', undefined, undefined, undefined, undefined, { travelerUids: ['v'] })
+describe('travelTimeGroups', () => {
+  const withTravelers = (entry: TicketEntry, travelerUids: string[]): TicketEntry => ({
+    ...entry,
+    segment: { ...entry.segment, travelerUids },
+  })
+  const together = [flight1, flight2].map((entry) => withTravelers(entry, ['u', 'v']))
+  const summary = (entries: TicketEntry[], uids: string[], self: string) =>
+    travelTimeGroups(entries, uids, self).map((g) => [g.uids, g.journeys.map((j) => j.minutes)])
 
-  it('uses only your own trips', () => {
-    expect(entriesForTravelTime([mine, theirs], 'u', false)).toEqual({ entries: [mine], own: true })
+  it('shows one group when everyone travels alike', () => {
+    expect(summary(together, ['u', 'v'], 'v')).toEqual([[['v', 'u'], [1135]]])
   })
 
-  it('uses the whole trip for guests and people on no ticket', () => {
-    const all = { entries: [mine, theirs], own: false }
-    expect(entriesForTravelTime([mine, theirs], 'u', true)).toEqual(all)
-    expect(entriesForTravelTime([mine, theirs], 'x', false)).toEqual(all)
+  it('gives a participant with a longer journey their own time, yourself first', () => {
+    const entries = [withTravelers(car, ['v']), ...together]
+    expect(summary(entries, ['v', 'u'], 'u')).toEqual([
+      [['u'], [1135]],
+      [['v'], [1315]],
+    ])
+  })
+
+  it('shows each participant to someone who only follows along', () => {
+    const entries = [withTravelers(car, ['v']), ...together]
+    expect(summary(entries, ['u', 'v'], 'guest')).toHaveLength(2)
+  })
+
+  it('leaves out participants without trips, and falls back to the whole trip', () => {
+    expect(summary(together, ['u', 'x'], 'x')).toEqual([[['u'], [1135]]])
+    expect(summary(together, ['x'], 'x')).toEqual([[[], [1135]]])
   })
 })

@@ -28,3 +28,20 @@
   font-size: 0.85rem;
   color: var(--color-text-muted);
 }
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.group + .group {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
+}
+
+.who {
+  margin: 0;
+  font-weight: 600;
+}

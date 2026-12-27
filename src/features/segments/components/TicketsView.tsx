@@ -163,14 +163,7 @@ export function TicketsView({
 
   return (
     <div className={styles.view}>
-      {allTickets.length > 0 && (
-        <TravelTimeBox
-          entries={entries}
-          userUid={userUid}
-          isGuest={guestUids.includes(userUid)}
-          shared={shared}
-        />
-      )}
+      {allTickets.length > 0 && <TravelTimeBox entries={entries} />}
       {scan}
       {shared && (
         <div className={styles.filters}>
