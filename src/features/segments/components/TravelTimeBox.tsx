@@ -1,53 +1,61 @@
+import { useState } from 'react'
 import { useT } from '../../../shared/i18n/useT'
-import { formatDayDate } from '../../../shared/utils/date'
 import { usePeople } from '../../friends/hooks/usePeople'
-import { formatDuration } from '../logic/flightDuration'
+import { journeyKind } from '../logic/journeyKind'
 import type { TicketEntry } from '../logic/tickets'
-import { travelTimeGroups } from '../logic/travelTime'
-import { travelersLabel } from '../logic/travelers'
+import { buildJourneys, travellersWithTrips } from '../logic/travelTime'
+import { isTravelling } from '../logic/travelers'
+import { JourneyTimes } from './JourneyTimes'
 import styles from './TravelTimeBox.module.css'
 
 /**
- * Samlet rejsetid øverst i "Billetter & tider": fra første afgang til sidste ankomst,
- * én linje pr. rejse (typisk ud og hjem). Har deltagerne forskellige rejsetider, vises
- * de hver for sig med navn. Uafhængig af de valgte filtre.
+ * Samlet rejsetid øverst i "Billetter & tider": fra første afgang til sidste ankomst for
+ * ud- og hjemrejsen. På delte rejser vælger man, hvis tider der vises (først ens egne).
+ * Uafhængig af filtrene længere nede.
  */
 export function TravelTimeBox({ entries }: { entries: TicketEntry[] }) {
-  const { t, locale } = useT()
-  const { shared, memberUids, guestUids, selfUid, nameOf } = usePeople()
-  const travellers = memberUids.filter((uid) => !guestUids.includes(uid))
-  const groups = travelTimeGroups(entries, travellers, selfUid)
-  const sameForAll = groups.length === 1 && groups[0].uids.length === travellers.length
+  const { t } = useT()
+  const { memberUids, guestUids, selfUid, nameOf } = usePeople()
+  const [chosenUid, setChosenUid] = useState<string | null>(null)
+  const people = travellersWithTrips(
+    entries,
+    memberUids.filter((uid) => !guestUids.includes(uid)),
+    selfUid,
+  )
+  const shownUid = chosenUid && people.includes(chosenUid) ? chosenUid : people[0]
+  const { journeys, unknown } = buildJourneys(
+    shownUid ? entries.filter((entry) => isTravelling(entry.segment, shownUid)) : entries,
+  )
 
   return (
     <section className={styles.box}>
       <p className={styles.label}>{t('segments.travelTimeTotal')}</p>
-      {groups.map(({ uids, journeys, unknown }) => (
-        <div key={uids.join(',')} className={styles.group}>
-          {shared && !sameForAll && uids.length > 0 && (
-            <p className={styles.who}>
-              {travelersLabel(uids, travellers, selfUid, nameOf, {
-                everyone: t('people.everyone'),
-                you: t('people.you'),
-              })}
-            </p>
-          )}
-          {journeys.length === 0 && <p className={styles.total}>–</p>}
-          {journeys.map((journey) => (
-            <div key={`${journey.date}:${journey.from?.placeId}:${journey.to?.placeId}`}>
-              <p className={styles.total}>{formatDuration(journey.minutes, t)}</p>
-              <p className={styles.detail}>
-                {journey.from?.name ?? t('segments.fromUnknown')} →{' '}
-                {journey.to?.name ?? t('segments.toUnknown')} ·{' '}
-                {formatDayDate(journey.date, locale)}
-              </p>
-            </div>
+      {people.length > 1 && (
+        <div className={styles.people} role="group" aria-label={t('segments.travelTimeWhose')}>
+          {people.map((uid) => (
+            <button
+              key={uid}
+              type="button"
+              className={styles.person}
+              aria-pressed={uid === shownUid}
+              onClick={() => setChosenUid(uid)}
+            >
+              {uid === selfUid ? t('people.you') : nameOf(uid)}
+            </button>
           ))}
-          {unknown > 0 && (
-            <p className={styles.detail}>{t('segments.travelTimeUnknown', { n: unknown })}</p>
-          )}
         </div>
+      )}
+      {journeys.length === 0 && <p className={styles.detail}>–</p>}
+      {journeys.map((journey, index) => (
+        <JourneyTimes
+          key={`${journey.date}:${index}`}
+          journey={journey}
+          kind={journeyKind(journeys, index)}
+        />
       ))}
+      {unknown > 0 && (
+        <p className={styles.detail}>{t('segments.travelTimeUnknown', { n: unknown })}</p>
+      )}
     </section>
   )
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Place } from '../../../shared/types/place'
 import type { Segment, TransportMode } from '../types'
 import type { TicketEntry } from './tickets'
-import { buildJourneys, travelTimeGroups } from './travelTime'
+import { buildJourneys, travellersWithTrips } from './travelTime'
 
 const place = (name: string, lat: number, lng: number): Place => ({ name, lat, lng, placeId: name })
 const odense = place('Odense', 55.4, 10.39)
@@ -44,7 +44,9 @@ describe('buildJourneys', () => {
   it('measures from leaving home to the last arrival, waiting time and time zones included', () => {
     // 10:00 (+01:00) → 13:55 næste dag (+07:00) = 21 t 55 min.
     const { journeys, unknown } = buildJourneys([flight2, car, flight1])
-    expect(journeys).toEqual([{ from: odense, to: jakarta, date: '2026-12-28', minutes: 1315 }])
+    expect(journeys).toMatchObject([
+      { from: odense, to: jakarta, date: '2026-12-28', minutes: 1315 },
+    ])
     expect(unknown).toBe(0)
   })
 
@@ -91,34 +93,34 @@ describe('buildJourneys', () => {
   })
 })
 
-describe('travelTimeGroups', () => {
-  const withTravelers = (entry: TicketEntry, travelerUids: string[]): TicketEntry => ({
-    ...entry,
-    segment: { ...entry.segment, travelerUids },
-  })
-  const together = [flight1, flight2].map((entry) => withTravelers(entry, ['u', 'v']))
-  const summary = (entries: TicketEntry[], uids: string[], self: string) =>
-    travelTimeGroups(entries, uids, self).map((g) => [g.uids, g.journeys.map((j) => j.minutes)])
-
-  it('shows one group when everyone travels alike', () => {
-    expect(summary(together, ['u', 'v'], 'v')).toEqual([[['v', 'u'], [1135]]])
-  })
-
-  it('gives a participant with a longer journey their own time, yourself first', () => {
-    const entries = [withTravelers(car, ['v']), ...together]
-    expect(summary(entries, ['v', 'u'], 'u')).toEqual([
-      [['u'], [1135]],
-      [['v'], [1315]],
-    ])
+describe('the flight part of a journey', () => {
+  it('goes from the first airport to the last, split into flying and waiting', () => {
+    // Billund 13:00 → Jakarta 13:55 næste dag; 200 min. mellem flyene i Istanbul.
+    expect(buildJourneys([car, flight1, flight2, train]).journeys[0].air).toEqual({
+      from: billund,
+      to: jakarta,
+      minutes: 1135,
+      flying: 200 + 735,
+      waiting: 200,
+    })
   })
 
-  it('shows each participant to someone who only follows along', () => {
-    const entries = [withTravelers(car, ['v']), ...together]
-    expect(summary(entries, ['u', 'v'], 'guest')).toHaveLength(2)
+  it('does not count a train between two flights as waiting', () => {
+    const between = leg('tog', '2026-12-28T19:00', '2026-12-28T20:00', istanbul, istanbul)
+    expect(buildJourneys([flight1, between, flight2]).journeys[0].air?.waiting).toBe(140)
   })
 
-  it('leaves out participants without trips, and falls back to the whole trip', () => {
-    expect(summary(together, ['u', 'x'], 'x')).toEqual([[['u'], [1135]]])
-    expect(summary(together, ['x'], 'x')).toEqual([[[], [1135]]])
+  it('is missing without flights', () => {
+    expect(buildJourneys([train]).journeys[0].air).toBeUndefined()
+  })
+})
+
+describe('travellersWithTrips', () => {
+  const by = (...travelerUids: string[]) =>
+    leg('fly', undefined, undefined, undefined, undefined, { travelerUids })
+
+  it('lists participants with trips, yourself first', () => {
+    expect(travellersWithTrips([by('v'), by('u')], ['v', 'u', 'x'], 'u')).toEqual(['u', 'v'])
+    expect(travellersWithTrips([by('v')], ['u', 'v'], 'u')).toEqual(['v'])
   })
 })

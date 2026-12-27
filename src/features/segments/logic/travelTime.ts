@@ -12,6 +12,18 @@ const MAX_WAIT_MINUTES = 24 * 60
 const MAX_WAIT_BEFORE_RETURN_MINUTES = 6 * 60
 const SAME_AREA_METERS = 50_000
 
+/** Flydelen af en rejse: fra første flys afgang til sidste flys landing. */
+export type AirPart = {
+  from?: Place
+  to?: Place
+  /** Fra startlufthavn til slutlufthavn. */
+  minutes: number
+  /** Samlet tid i luften. */
+  flying: number
+  /** Samlet ventetid mellem flyene (uden evt. tog/bus imellem dem). */
+  waiting: number
+}
+
 /** En sammenhængende rejse fra første afgang til sidste ankomst. */
 export type Journey = {
   from?: Place
@@ -20,6 +32,8 @@ export type Journey = {
   date: string
   /** Fra dør til dør, inkl. ventetid mellem turene. */
   minutes: number
+  /** Kun når der er fly med. */
+  air?: AirPart
 }
 
 type Leg = {
@@ -101,6 +115,27 @@ function continues(journey: TimedLeg[], end: number, next: TimedLeg): boolean {
   return !goesBack
 }
 
+function airPart(legs: TimedLeg[]): AirPart | undefined {
+  const flights = legs.filter((leg) => leg.mode === 'fly')
+  if (flights.length === 0) return undefined
+  const first = flights[0]
+  const last = flights.reduce((latest, leg) => (leg.end > latest.end ? leg : latest))
+  let waiting = 0
+  let reached = first.end
+  for (const leg of legs) {
+    if (leg.start < first.start || leg.start >= last.end) continue
+    waiting += Math.max(0, leg.start - reached)
+    reached = Math.max(reached, leg.end)
+  }
+  return {
+    from: first.from,
+    to: last.to,
+    minutes: Math.round(last.end - first.start),
+    flying: Math.round(flights.reduce((sum, leg) => sum + leg.end - leg.start, 0)),
+    waiting: Math.round(waiting),
+  }
+}
+
 /**
  * Deler transporten op i sammenhængende rejser (typisk ud og hjem) og måler hver
  * fra første afgang til sidste ankomst. `unknown` er antal ture, der mangler tider
@@ -132,48 +167,25 @@ export function buildJourneys(entries: TicketEntry[]): { journeys: Journey[]; un
 
   const journeys = groups
     .filter((group) => group.legs.some((leg) => TICKET_MODES.includes(leg.mode)))
-    .map(({ legs: [first], end, last }) => ({
-      from: first.from,
+    .map(({ legs: groupLegs, end, last }) => ({
+      from: groupLegs[0].from,
       to: last.to,
-      date: first.departsAt.slice(0, 10),
-      minutes: Math.round(end - first.start),
+      date: groupLegs[0].departsAt.slice(0, 10),
+      minutes: Math.round(end - groupLegs[0].start),
+      air: airPart(groupLegs),
     }))
   const counted = entries.filter((entry) => entry.segment.mode !== 'gang').length
   const known = timed.filter((leg) => leg.mode !== 'gang').length
   return { journeys, unknown: counted - known }
 }
 
-export type TravelGroup = {
-  /** Dem, der har præcis denne rejsetid. Tom = ingen af deltagerne står på en tur. */
-  uids: string[]
-  journeys: Journey[]
-  unknown: number
-}
-
-/**
- * Rejsetiden pr. deltager, hvor dem med samme tider og steder er samlet i én gruppe.
- * Ens egen gruppe står først. Deltagere uden ture er ikke med; står ingen på en tur,
- * vises alle ture samlet.
- */
-export function travelTimeGroups(
+/** Deltagere, der står på mindst én tur — én selv først. */
+export function travellersWithTrips(
   entries: TicketEntry[],
   travellerUids: string[],
   selfUid: string,
-): TravelGroup[] {
-  const groups = new Map<string, TravelGroup>()
-  const ordered = [...travellerUids].sort((a, b) => Number(b === selfUid) - Number(a === selfUid))
-  for (const uid of ordered) {
-    const own = entries.filter((entry) => isTravelling(entry.segment, uid))
-    if (own.length === 0) continue
-    const result = buildJourneys(own)
-    if (result.journeys.length === 0 && result.unknown === 0) continue
-    const key = JSON.stringify([
-      result.unknown,
-      result.journeys.map((j) => [j.date, j.minutes, j.from?.name, j.to?.name]),
-    ])
-    const group = groups.get(key)
-    if (group) group.uids.push(uid)
-    else groups.set(key, { uids: [uid], ...result })
-  }
-  return groups.size > 0 ? [...groups.values()] : [{ uids: [], ...buildJourneys(entries) }]
+): string[] {
+  return travellerUids
+    .filter((uid) => entries.some((entry) => isTravelling(entry.segment, uid)))
+    .sort((a, b) => Number(b === selfUid) - Number(a === selfUid))
 }
