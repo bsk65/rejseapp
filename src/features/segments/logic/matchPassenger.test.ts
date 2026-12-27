@@ -34,6 +34,23 @@ describe('matchPassenger', () => {
     expect(matchPassenger('PETERSEN/JENS', short)).toBeUndefined()
   })
 
+  it('understands first and middle names joined and cut off (Turkish Airlines)', () => {
+    const short = [
+      { uid: 'me', name: 'Bjarne' },
+      { uid: 'jens', name: 'Jens Norrild' },
+    ]
+    expect(matchPassenger('KLAUSEN/BJARNESTUBKJ', short)).toBe('me')
+    expect(matchPassenger('NORRILD/JENSCHRISTIA', short)).toBe('jens')
+  })
+
+  it('prefers the exact first name over a joined one', () => {
+    const similar = [
+      { uid: 'a', name: 'Lars Hansen' },
+      { uid: 'b', name: 'Larsine Hansen' },
+    ]
+    expect(matchPassenger('HANSEN/LARSINE', similar)).toBe('b')
+  })
+
   it('returns undefined when the match is ambiguous', () => {
     expect(
       matchPassenger('HANSEN/LARS', [
@@ -53,6 +70,17 @@ describe('passengerOf', () => {
 
   it('falls back to the one scanning', () => {
     expect(passengerOf('NORRILD/JENS', two, 'me')).toBe('me')
+  })
+
+  it('does not take over your seat when neither name is recognised', () => {
+    const unknown = [
+      { uid: 'me', name: 'bk' },
+      { uid: 'jens', name: 'jn' },
+    ]
+    expect(passengerOf('KLAUSEN/BJARNE MR', unknown, 'me')).toBe('me')
+    expect(passengerOf('NORRILD/JENS', unknown, 'me', [mine])).toBe('jens')
+    // Mit eget kort scannet igen er stadig mit.
+    expect(passengerOf('KLAUSEN/BJARNE MR', unknown, 'me', [mine])).toBe('me')
   })
 
   it('does not take over your seat when you already have a pass', () => {

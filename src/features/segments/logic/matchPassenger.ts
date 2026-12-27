@@ -16,11 +16,16 @@ function words(text: string): string[] {
 /** Titler, som flyselskaberne sætter efter fornavnet i stregkoden. */
 const TITLES = new Set(['mr', 'mrs', 'ms', 'miss', 'mstr', 'dr', 'chd', 'inf'])
 
+/** Kortere navne end dette må ikke genkendes som begyndelsen af et længere ("Bo" i "BODIL"). */
+const MIN_PREFIX = 3
+
 /**
  * Finder rejsefællen, et boardingkort tilhører, ud fra navnet i stregkoden
- * ("KLAUSEN/BJARNE MR"): både efternavnet og første fornavn skal indgå i
- * personens navn. Stregkoden staver æ/ø/å som AE/OE/AA — derfor samme
- * omskrivning på begge sider. Returnerer undefined, hvis ingen (eller flere) passer.
+ * ("KLAUSEN/BJARNE MR"). Stregkoden staver æ/ø/å som AE/OE/AA — derfor samme
+ * omskrivning på begge sider. Flyselskaber skriver ofte for-, mellemnavn og titel
+ * sammen og klipper af ("KLAUSEN/BJARNESTUBKJ"), og navnet i appen kan være kortere
+ * end passets. Derfor prøves det præcise først og så det løsere. Returnerer
+ * undefined, hvis ingen (eller flere) passer.
  */
 export function matchPassenger(
   passengerName: string,
@@ -28,34 +33,32 @@ export function matchPassenger(
 ): string | undefined {
   const [surnamePart = '', givenPart = ''] = passengerName.split('/')
   const surname = words(surnamePart)
-  // Nogle selskaber skriver titlen helt op ad fornavnet ("NORRILD/JENSMR").
   const given = words(givenPart).filter((w) => !TITLES.has(w))[0]
-  const withoutTitle = given?.replace(/(mr|mrs|ms|miss|mstr)$/, '')
-  const firstName = people.some(({ name }) => given && words(name).includes(given))
-    ? given
-    : withoutTitle
-  if (surname.length === 0 || !firstName) return undefined
+  if (surname.length === 0 || !given) return undefined
 
-  const matches = people.filter(({ name }) => {
-    const nameWords = words(name)
-    return nameWords.includes(firstName) && surname.every((w) => nameWords.includes(w))
-  })
-  if (matches.length > 0) return matches.length === 1 ? matches[0].uid : undefined
+  const candidates = people.map(({ uid, name }) => ({ uid, nameWords: words(name) }))
+  const exactFirst = (nameWords: string[]) => nameWords.includes(given)
+  const joinedFirst = (nameWords: string[]) =>
+    nameWords.some((w) => w.length >= MIN_PREFIX && given.startsWith(w))
+  const fullSurname = (nameWords: string[]) => surname.every((w) => nameWords.includes(w))
+  const partSurname = (nameWords: string[]) =>
+    nameWords.length === 1 || surname.some((w) => nameWords.includes(w))
 
-  // Appens navn kan være kortere end passets: kun fornavnet, eller ét af efternavnene.
-  const partial = people.filter(({ name }) => {
-    const nameWords = words(name)
-    return (
-      nameWords.includes(firstName) &&
-      (nameWords.length === 1 || surname.some((w) => nameWords.includes(w)))
-    )
-  })
-  return partial.length === 1 ? partial[0].uid : undefined
+  for (const surnameFits of [fullSurname, partSurname]) {
+    for (const firstNameFits of [exactFirst, joinedFirst]) {
+      const matches = candidates.filter(
+        ({ nameWords }) => firstNameFits(nameWords) && surnameFits(nameWords),
+      )
+      if (matches.length > 0) return matches.length === 1 ? matches[0].uid : undefined
+    }
+  }
+  return undefined
 }
 
 /**
  * Hvem et scannet boardingkort tilhører. Kan navnet ikke genkendes, er det den, der
- * scanner — medmindre de allerede har et kort på flyet i et andet navn. Så er det den
+ * scanner — medmindre der allerede er et kort på flyet i et andet navn, som er (eller
+ * må antages at være) deres. Så er det den
  * eneste anden rejsende, eller ukendt (undefined), så ens eget sæde ikke overskrives.
  */
 export function passengerOf(
@@ -70,7 +73,7 @@ export function passengerOf(
     (pass) =>
       pass.kind !== 'billet' &&
       pass.passengerName !== passengerName &&
-      matchPassenger(pass.passengerName, people) === selfUid,
+      (matchPassenger(pass.passengerName, people) ?? selfUid) === selfUid,
   )
   if (!selfHasPass) return selfUid
   const others = people.filter(({ uid }) => uid !== selfUid)
